@@ -1,11 +1,11 @@
-//! "Axapta-Bericht": month totals per category in ≤ 24 h blocks, plus a
-//! per-day overview. Port of src/components/category-report-pdf.tsx.
+//! "Axapta-Bericht": month totals per project and category in ≤ 24 h blocks,
+//! plus a per-day overview. Port of src/components/category-report-pdf.tsx.
 
 use super::{
     format_hm, Doc, Meta, Rgb, Weight, CONTENT_WIDTH, HEADER_BG, MARGIN_X, MUTED, RULE, RULE_LIGHT,
     TEXT, TEXT_2, TEXT_3, ZEBRA_BG,
 };
-use crate::category_report::{CategoryReport, CATEGORIES};
+use crate::category_report::{CategoryReport, ProjectReport, CATEGORIES};
 
 /// Minutes as "hh:mm", or a dash for zero to keep the grid readable.
 fn cell_time(minutes: i32) -> String {
@@ -70,7 +70,7 @@ pub fn category_pdf(report: &CategoryReport) -> Vec<u8> {
         &report.display_name,
     );
     doc.y += Doc::line_height(11.0) + 8.0;
-    let intro = "Zeiten je Kategorie, aufgeteilt in Buchungsblöcke von maximal 24:00 \
+    let intro = "Zeiten je Projekt und Kategorie, aufgeteilt in Buchungsblöcke von maximal 24:00 \
                  Stunden zur manuellen Übertragung.";
     for line in doc.wrap(Weight::Regular, 9.0, intro, CONTENT_WIDTH) {
         doc.text(
@@ -85,7 +85,7 @@ pub fn category_pdf(report: &CategoryReport) -> Vec<u8> {
     }
     doc.y += 18.0;
 
-    if report.categories.is_empty() {
+    if report.projects.is_empty() {
         doc.y += 40.0;
         doc.text_center(
             MARGIN_X,
@@ -99,7 +99,68 @@ pub fn category_pdf(report: &CategoryReport) -> Vec<u8> {
         doc.y += Doc::line_height(11.0);
     }
 
-    for cat in &report.categories {
+    for project in &report.projects {
+        project_section(&mut doc, project);
+    }
+
+    if !report.projects.is_empty() {
+        let height = 8.0 + 1.0 + 8.0 + Doc::line_height(14.0);
+        if !doc.fits(height) {
+            doc.new_page();
+        }
+        doc.y += 8.0;
+        doc.hline(MARGIN_X, RIGHT, doc.y, 1.0, RULE);
+        doc.y += 1.0 + 8.0;
+        let baseline = Doc::baseline(doc.y, 14.0);
+        doc.text(
+            MARGIN_X,
+            baseline,
+            Weight::Regular,
+            11.0,
+            TEXT_2,
+            "Gesamtzeit:",
+        );
+        doc.text_right(
+            RIGHT,
+            baseline,
+            Weight::Bold,
+            14.0,
+            TEXT,
+            &hm(report.total_minutes),
+        );
+        doc.y += Doc::line_height(14.0);
+    }
+
+    doc.finish(&Meta {
+        title: &title,
+        author: &report.display_name,
+        subject: &format!("Buchungsbericht {}", report.range_label),
+    })
+}
+
+/// One project: its name and total, its categories in blocks, then its days.
+fn project_section(doc: &mut Doc, project: &ProjectReport) {
+    // The heading stays with the first category.
+    let heading_height = Doc::line_height(14.0) + 4.0 + 2.0 + 12.0;
+    let first = project.categories.first().map_or(0, |c| c.blocks.len());
+    if !doc.fits(heading_height + category_height(first)) {
+        doc.new_page();
+    }
+    let baseline = Doc::baseline(doc.y, 14.0);
+    doc.text(MARGIN_X, baseline, Weight::Bold, 14.0, TEXT, &project.name);
+    doc.text_right(
+        RIGHT,
+        baseline,
+        Weight::Bold,
+        14.0,
+        TEXT,
+        &hm(project.total_minutes),
+    );
+    doc.y += Doc::line_height(14.0) + 4.0;
+    doc.hline(MARGIN_X, RIGHT, doc.y, 2.0, TEXT);
+    doc.y += 2.0 + 12.0;
+
+    for cat in &project.categories {
         // A category never splits across pages.
         if !doc.fits(category_height(cat.blocks.len())) {
             doc.new_page();
@@ -141,44 +202,16 @@ pub fn category_pdf(report: &CategoryReport) -> Vec<u8> {
         doc.y += 16.0;
     }
 
-    if !report.categories.is_empty() {
-        let height = 8.0 + 1.0 + 8.0 + Doc::line_height(14.0);
-        if !doc.fits(height) {
-            doc.new_page();
-        }
-        doc.y += 8.0;
-        doc.hline(MARGIN_X, RIGHT, doc.y, 1.0, RULE);
-        doc.y += 1.0 + 8.0;
-        let baseline = Doc::baseline(doc.y, 14.0);
-        doc.text(
-            MARGIN_X,
-            baseline,
-            Weight::Regular,
-            11.0,
-            TEXT_2,
-            "Gesamtzeit:",
-        );
-        doc.text_right(
-            RIGHT,
-            baseline,
-            Weight::Bold,
-            14.0,
-            TEXT,
-            &hm(report.total_minutes),
-        );
-        doc.y += Doc::line_height(14.0);
-    }
-
-    if !report.days.is_empty() {
-        let title_height = 26.0 + Doc::line_height(12.0) + 6.0;
+    if !project.days.is_empty() {
+        let title_height = 10.0 + Doc::line_height(12.0) + 6.0;
         let header_height = 1.0 + 4.0 + Doc::line_height(7.0) + 4.0 + 1.0;
         let row_height = 3.0 + Doc::line_height(9.0) + 3.0 + 0.5;
         // Keep the title and the header with the first row.
         if !doc.fits(title_height + header_height + row_height) {
             doc.new_page();
-            doc.y -= 26.0;
+            doc.y -= 10.0;
         }
-        doc.y += 26.0;
+        doc.y += 10.0;
         doc.text(
             MARGIN_X,
             Doc::baseline(doc.y, 12.0),
@@ -197,7 +230,7 @@ pub fn category_pdf(report: &CategoryReport) -> Vec<u8> {
         header.extend(CATEGORIES.iter().map(|c| (c.as_str().to_owned(), TEXT)));
         header.push(("Summe".to_owned(), TEXT));
         table_cells(
-            &mut doc,
+            doc,
             Doc::baseline(top + 5.0, 7.0),
             Weight::Bold,
             7.0,
@@ -205,7 +238,7 @@ pub fn category_pdf(report: &CategoryReport) -> Vec<u8> {
         );
         doc.y += header_height;
 
-        for (i, day) in report.days.iter().enumerate() {
+        for (i, day) in project.days.iter().enumerate() {
             if !doc.fits(row_height) {
                 doc.new_page();
             }
@@ -221,7 +254,7 @@ pub fn category_pdf(report: &CategoryReport) -> Vec<u8> {
             }));
             cells.push((hm(day.total_minutes), TEXT));
             table_cells(
-                &mut doc,
+                doc,
                 Doc::baseline(top + 3.0, 9.0),
                 Weight::Regular,
                 9.0,
@@ -239,19 +272,14 @@ pub fn category_pdf(report: &CategoryReport) -> Vec<u8> {
         cells.extend(
             CATEGORIES
                 .iter()
-                .map(|c| (cell_time(report.category_total(*c)), TEXT)),
+                .map(|c| (cell_time(project.category_total(*c)), TEXT)),
         );
-        cells.push((hm(report.total_minutes), TEXT));
+        cells.push((hm(project.total_minutes), TEXT));
         let baseline = Doc::baseline(doc.y + 5.0, 9.0);
-        table_cells(&mut doc, baseline, Weight::Bold, 9.0, &cells);
+        table_cells(doc, baseline, Weight::Bold, 9.0, &cells);
         doc.y += footer_height;
     }
-
-    doc.finish(&Meta {
-        title: &title,
-        author: &report.display_name,
-        subject: &format!("Buchungsbericht {}", report.range_label),
-    })
+    doc.y += 28.0;
 }
 
 #[cfg(test)]
@@ -268,9 +296,8 @@ mod tests {
             total_minutes,
             blocks: split_into_blocks(total_minutes),
         };
-        let report = CategoryReport {
-            display_name: "—".into(),
-            range_label: "Oktober 2026".into(),
+        let project = ProjectReport {
+            name: "tXp IV".into(),
             categories: vec![
                 item(AllgemeinesCategory::Projektorganisation, 4378),
                 item(AllgemeinesCategory::Implementierung, 5040),
@@ -286,6 +313,18 @@ mod tests {
             }],
             total_minutes: 9418,
         };
+        let other = ProjectReport {
+            name: "testXpert III Support".into(),
+            categories: vec![item(AllgemeinesCategory::Implementierung, 60)],
+            days: vec![],
+            total_minutes: 60,
+        };
+        let report = CategoryReport {
+            display_name: "—".into(),
+            range_label: "Oktober 2026".into(),
+            projects: vec![project, other],
+            total_minutes: 9478,
+        };
         let text = page_texts(&category_pdf(&report)).join("\n");
         for needle in [
             "Axapta-Bericht · Oktober 2026",
@@ -296,8 +335,11 @@ mod tests {
             "Block 4",
             "00:58",
             "84:00",
+            "tXp IV",
+            "testXpert III Support",
             "Gesamtzeit:",
             "156:58",
+            "157:58",
             "Tagesübersicht",
             "Do 01.10.",
             "01:20",
@@ -314,8 +356,7 @@ mod tests {
         let report = CategoryReport {
             display_name: "—".into(),
             range_label: "Mai 2026".into(),
-            categories: vec![],
-            days: vec![],
+            projects: vec![],
             total_minutes: 0,
         };
         let text = page_texts(&category_pdf(&report)).join("\n");

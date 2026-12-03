@@ -36,6 +36,7 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             commands::update_running_description,
             commands::update_running_allgemeines,
             commands::update_running_category,
+            commands::update_running_project,
             commands::update_running_started_at,
             commands::create_manual_entry,
             commands::update_entry,

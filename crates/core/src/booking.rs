@@ -330,6 +330,7 @@ mod tests {
             jira_issue_key: None,
             is_allgemeines: false,
             category: None,
+            project_id: None,
         }
     }
 
@@ -480,6 +481,7 @@ mod tests {
                 ended_at: Some(end.into()),
                 is_allgemeines: None,
                 category: None,
+                project_id: None,
             },
         )
         .unwrap();

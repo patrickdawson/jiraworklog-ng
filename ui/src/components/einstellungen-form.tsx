@@ -15,6 +15,7 @@ import {
   parseSignedHm,
 } from "@/lib/format";
 import { desktop } from "@/lib/desktop";
+import type { AxaptaProject } from "@/lib/projects";
 import type { BreakWindow } from "@/lib/work-time";
 
 type Initial = SettingsInput & {
@@ -47,6 +48,7 @@ type FormValues = {
   retention: string;
   jiraUrl: string;
   projectKeys: string[];
+  axaptaProjects: AxaptaProject[];
   token: string;
   jUser: string;
   overtimeBaseline: string;
@@ -74,6 +76,7 @@ function toFormValues(initial: Initial): FormValues {
     retention: String(initial.dataRetentionDays),
     jiraUrl: initial.jiraUrl,
     projectKeys: initial.jiraProjectKeys,
+    axaptaProjects: initial.axaptaProjects,
     token: initial.jiraToken ?? initial.jiraPassword ?? "",
     jUser: initial.jiraUser ?? "",
     overtimeBaseline: formatSignedHmInput(initial.overtimeBaselineMinutes),
@@ -99,6 +102,9 @@ export function EinstellungenForm({ initial }: { initial: Initial }) {
   const [jiraUrl, setJiraUrl] = useState(saved.jiraUrl);
   const [projectKeys, setProjectKeys] = useState<string[]>(saved.projectKeys);
   const [newKey, setNewKey] = useState("");
+  const [axaptaProjects, setAxaptaProjects] = useState<AxaptaProject[]>(
+    saved.axaptaProjects,
+  );
   const [token, setToken] = useState(saved.token);
   const [jUser, setJUser] = useState(saved.jUser);
   const [overtimeBaseline, setOvertimeBaseline] = useState(
@@ -127,6 +133,7 @@ export function EinstellungenForm({ initial }: { initial: Initial }) {
     retention,
     jiraUrl,
     projectKeys,
+    axaptaProjects,
     token,
     jUser,
     overtimeBaseline,
@@ -150,6 +157,7 @@ export function EinstellungenForm({ initial }: { initial: Initial }) {
     setRetention(saved.retention);
     setJiraUrl(saved.jiraUrl);
     setProjectKeys(saved.projectKeys);
+    setAxaptaProjects(saved.axaptaProjects);
     setToken(saved.token);
     setJUser(saved.jUser);
     setOvertimeBaseline(saved.overtimeBaseline);
@@ -335,6 +343,7 @@ export function EinstellungenForm({ initial }: { initial: Initial }) {
         overtimeCorridorRangeHours: rangeH,
         awayCheckEnabled: awayCheck,
         recentEntriesLimit: recentN,
+        axaptaProjects,
       });
       if (res.ok) setSaved(values);
       setSaveStatus(
@@ -704,6 +713,21 @@ export function EinstellungenForm({ initial }: { initial: Initial }) {
         )}
       </Section>
 
+      <Section title="Axapta-Projekte">
+        <AxaptaProjectsEditor
+          projects={axaptaProjects}
+          onChange={setAxaptaProjects}
+          jiraKeys={projectKeys}
+        />
+        <div className="mt-1 text-[12px]" style={{ color: "var(--text-3)" }}>
+          Die Projekte, auf die du in Axapta buchst, unter einem Namen deiner
+          Wahl. Ein Eintrag gehört zu dem Projekt, dem der Jira-Key seines
+          Issues zugeordnet ist, sonst zum Standardprojekt. Am Eintrag lässt sich
+          das Projekt auch von Hand wählen. Der Axapta-Bericht listet die Zeiten
+          je Projekt.
+        </div>
+      </Section>
+
       <Section title="Sprint & KPI">
         <div className="grid grid-cols-3 gap-4">
           <Field label="Sprint-Ankerdatum">
@@ -819,6 +843,136 @@ export function EinstellungenForm({ initial }: { initial: Initial }) {
         />
       )}
     </main>
+  );
+}
+
+/**
+ * The Axapta project list: a name and Jira keys per project. The first project
+ * is the default; at least one always remains.
+ */
+function AxaptaProjectsEditor({
+  projects,
+  onChange,
+  jiraKeys,
+}: {
+  projects: AxaptaProject[];
+  onChange: (next: AxaptaProject[]) => void;
+  /** The configured Jira project keys, offered for assignment. */
+  jiraKeys: string[];
+}) {
+  const assigned = new Set(projects.flatMap((p) => p.jiraKeys));
+  const free = jiraKeys.filter((k) => !assigned.has(k));
+
+  function update(i: number, patch: Partial<AxaptaProject>) {
+    onChange(projects.map((p, idx) => (idx === i ? { ...p, ...patch } : p)));
+  }
+  function makeDefault(i: number) {
+    onChange([projects[i], ...projects.filter((_, idx) => idx !== i)]);
+  }
+  function remove(i: number) {
+    onChange(projects.filter((_, idx) => idx !== i));
+  }
+  function add() {
+    onChange([...projects, { id: crypto.randomUUID(), name: "", jiraKeys: [] }]);
+  }
+
+  return (
+    <div className="space-y-2.5">
+      {projects.map((p, i) => (
+        <div
+          key={p.id}
+          className="flex flex-wrap items-center gap-2"
+          data-axapta-project={i}
+        >
+          <TextInput
+            value={p.name}
+            onChange={(name) => update(i, { name })}
+            placeholder="Projektname, z. B. tXp IV"
+            className="w-56"
+          />
+          {p.jiraKeys.map((k) => (
+            <span
+              key={k}
+              className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] font-semibold"
+              style={{ background: "var(--accent-soft)", color: "var(--accent)" }}
+            >
+              {k}
+              <button
+                type="button"
+                onClick={() => update(i, { jiraKeys: p.jiraKeys.filter((x) => x !== k) })}
+                aria-label={`${k} entfernen`}
+                style={{ opacity: 0.7 }}
+              >
+                ×
+              </button>
+            </span>
+          ))}
+          {free.length > 0 && (
+            <select
+              value=""
+              onChange={(e) =>
+                e.target.value && update(i, { jiraKeys: [...p.jiraKeys, e.target.value] })
+              }
+              aria-label="Jira-Key zuordnen"
+              className="rounded-md border px-2 py-1 text-[12px] outline-none"
+              style={{
+                background: "var(--surface-2)",
+                borderColor: "var(--border-strong)",
+                color: "var(--text)",
+              }}
+            >
+              <option value="">+ Jira-Key</option>
+              {free.map((k) => (
+                <option key={k} value={k}>
+                  {k}
+                </option>
+              ))}
+            </select>
+          )}
+          <span className="flex-1" />
+          {i === 0 ? (
+            <span className="text-[12px]" style={{ color: "var(--text-3)" }}>
+              Standard
+            </span>
+          ) : (
+            <button
+              type="button"
+              onClick={() => makeDefault(i)}
+              className="rounded-md border px-2 py-1 text-[12px]"
+              style={{
+                borderColor: "var(--border-strong)",
+                color: "var(--text)",
+                background: "var(--surface)",
+              }}
+            >
+              Als Standard
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => remove(i)}
+            disabled={projects.length === 1}
+            aria-label={`${p.name || "Projekt"} entfernen`}
+            className="rounded-md px-2 py-1 text-[14px] disabled:opacity-30"
+            style={{ color: "var(--text-2)" }}
+          >
+            ×
+          </button>
+        </div>
+      ))}
+      <button
+        type="button"
+        onClick={add}
+        className="rounded-md border px-2 py-1 text-[12px]"
+        style={{
+          borderColor: "var(--border-strong)",
+          color: "var(--text)",
+          background: "var(--surface)",
+        }}
+      >
+        + Projekt
+      </button>
+    </div>
   );
 }
 

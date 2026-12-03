@@ -2,6 +2,8 @@
 //! `updateSettings` + `settingsSchema` (src/lib/actions.ts), src/lib/settings.ts
 //! and `parseBreaks` (src/lib/work-time.ts).
 
+use std::collections::HashSet;
+
 use rusqlite::{Connection, OptionalExtension, Row};
 use serde::{Deserialize, Serialize};
 use specta::Type;
@@ -44,6 +46,17 @@ pub struct BreakWindow {
     pub end: String,
 }
 
+/// A project the user books hours on in Axapta, under its own name (the
+/// Axapta key stays out of the tool). Entries of an issue whose project key is
+/// in `jira_keys` belong to it unless they pick another project.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct AxaptaProject {
+    pub id: String,
+    pub name: String,
+    pub jira_keys: Vec<String>,
+}
+
 /// The editable settings, as the settings form sends them.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
@@ -70,6 +83,8 @@ pub struct SettingsInput {
     pub away_check_enabled: bool,
     /// How many suggestions the description dropdown offers.
     pub recent_entries_limit: i32,
+    /// Never empty; the first project is the default.
+    pub axapta_projects: Vec<AxaptaProject>,
 }
 
 /// Bounds of `recent_entries_limit`. The upper one keeps the dropdown usable.
@@ -102,7 +117,8 @@ const COLUMNS: &str = "regular_work_minutes, daily_target_minutes, breaks, auto_
     booking_mode, data_retention_days, jira_url, jira_project_keys, jira_auth_mode, jira_token,
     jira_user, jira_password, overtime_baseline_minutes, theme_mode, sprint_anchor_date,
     sprint_length_days, concrete_issue_target_percent, overtime_corridor_center_hours,
-    overtime_corridor_range_hours, away_check_enabled, recent_entries_limit, updated_at";
+    overtime_corridor_range_hours, away_check_enabled, recent_entries_limit, axapta_projects,
+    updated_at";
 
 /// Returns the settings row, creating it with the column defaults on first use.
 pub fn get(conn: &Connection) -> Result<Settings> {
@@ -142,8 +158,9 @@ fn from_row(r: &Row) -> rusqlite::Result<Settings> {
             overtime_corridor_range_hours: r.get(18)?,
             away_check_enabled: r.get(19)?,
             recent_entries_limit: r.get(20)?,
+            axapta_projects: parse_axapta_projects(r.get::<_, Option<String>>(21)?.as_deref()),
         },
-        updated_at: r.get(21)?,
+        updated_at: r.get(22)?,
     })
 }
 
@@ -167,6 +184,12 @@ pub fn update(conn: &Connection, input: &SettingsInput) -> Result<()> {
         .filter(|k| !k.is_empty())
         .collect();
     let keys = serde_json::to_string(&keys).expect("keys serialise");
+    let projects: Vec<AxaptaProject> = input
+        .axapta_projects
+        .iter()
+        .map(normalise_project)
+        .collect();
+    let projects = serde_json::to_string(&projects).expect("projects serialise");
 
     conn.execute(
         "UPDATE settings SET
@@ -177,7 +200,7 @@ pub fn update(conn: &Connection, input: &SettingsInput) -> Result<()> {
             theme_mode = ?14, sprint_anchor_date = ?15, sprint_length_days = ?16,
             concrete_issue_target_percent = ?17, overtime_corridor_center_hours = ?18,
             overtime_corridor_range_hours = ?19, away_check_enabled = ?20,
-            recent_entries_limit = ?21, updated_at = ?22
+            recent_entries_limit = ?21, axapta_projects = ?22, updated_at = ?23
          WHERE id = 1",
         rusqlite::params![
             input.regular_work_minutes,
@@ -201,6 +224,7 @@ pub fn update(conn: &Connection, input: &SettingsInput) -> Result<()> {
             input.overtime_corridor_range_hours,
             input.away_check_enabled,
             input.recent_entries_limit,
+            projects,
             now_iso(),
         ],
     )?;
@@ -230,11 +254,54 @@ fn validate(s: &SettingsInput) -> Result<()> {
         && (-9999..=9999).contains(&s.overtime_corridor_center_hours)
         && (1..=9999).contains(&s.overtime_corridor_range_hours)
         && (RECENT_ENTRIES_LIMIT_MIN..=RECENT_ENTRIES_LIMIT_MAX).contains(&s.recent_entries_limit);
-    if ok {
-        Ok(())
-    } else {
-        Err(Error::Validation("Ungültige Einstellungen.".into()))
+    if !ok {
+        return Err(Error::Validation("Ungültige Einstellungen.".into()));
     }
+    validate_projects(&s.axapta_projects)
+}
+
+fn normalise_project(p: &AxaptaProject) -> AxaptaProject {
+    AxaptaProject {
+        id: p.id.trim().to_owned(),
+        name: p.name.trim().to_owned(),
+        jira_keys: p
+            .jira_keys
+            .iter()
+            .map(|k| k.trim().to_uppercase())
+            .filter(|k| !k.is_empty())
+            .collect(),
+    }
+}
+
+/// At least one project; ids and names set and unique; each Jira key in at
+/// most one project, so the automatic assignment is unambiguous.
+fn validate_projects(projects: &[AxaptaProject]) -> Result<()> {
+    let invalid = |msg: String| Err(Error::Validation(msg));
+    if projects.is_empty() {
+        return invalid("Mindestens ein Axapta-Projekt ist nötig.".into());
+    }
+    let mut ids = HashSet::new();
+    let mut names = HashSet::new();
+    let mut keys = HashSet::new();
+    for p in projects.iter().map(normalise_project) {
+        if p.id.is_empty() || !ids.insert(p.id.clone()) {
+            return invalid("Ungültige Einstellungen.".into());
+        }
+        if p.name.is_empty() {
+            return invalid("Jedes Axapta-Projekt braucht einen Namen.".into());
+        }
+        if !names.insert(p.name.to_lowercase()) {
+            return invalid(format!("Das Axapta-Projekt „{}“ gibt es doppelt.", p.name));
+        }
+        for k in p.jira_keys {
+            if !keys.insert(k.clone()) {
+                return invalid(format!(
+                    "Der Jira-Schlüssel {k} ist mehreren Axapta-Projekten zugeordnet."
+                ));
+            }
+        }
+    }
+    Ok(())
 }
 
 /// `^\d{1,2}:\d{2}$`
@@ -290,6 +357,33 @@ pub fn parse_project_keys(json: Option<&str>) -> Vec<String> {
         .filter(|k| !k.is_empty())
         .map(str::to_uppercase)
         .collect()
+}
+
+/// The project list of a fresh database (same as the column default).
+fn default_projects() -> Vec<AxaptaProject> {
+    vec![AxaptaProject {
+        id: "standard".into(),
+        name: "Standard".into(),
+        jira_keys: Vec::new(),
+    }]
+}
+
+/// Parses the `axapta_projects` JSON column, dropping malformed entries. Never
+/// empty: without a usable project the default one stands in.
+pub fn parse_axapta_projects(json: Option<&str>) -> Vec<AxaptaProject> {
+    let projects: Vec<AxaptaProject> = json
+        .and_then(|j| serde_json::from_str::<Vec<serde_json::Value>>(j).ok())
+        .unwrap_or_default()
+        .into_iter()
+        .filter_map(|v| serde_json::from_value::<AxaptaProject>(v).ok())
+        .map(|p| normalise_project(&p))
+        .filter(|p| !p.id.is_empty() && !p.name.is_empty())
+        .collect();
+    if projects.is_empty() {
+        default_projects()
+    } else {
+        projects
+    }
 }
 
 /// API token from settings: `jira_token`, or the legacy `jira_password`.
@@ -348,6 +442,7 @@ mod tests {
         assert_eq!(s.overtime_corridor_range_hours, 40);
         assert!(s.away_check_enabled);
         assert_eq!(s.recent_entries_limit, 15);
+        assert_eq!(s.axapta_projects, default_projects());
     }
 
     #[test]
@@ -363,6 +458,11 @@ mod tests {
         input.theme_mode = ThemeMode::Dark;
         input.overtime_corridor_center_hours = -20;
         input.recent_entries_limit = 50;
+        input.axapta_projects.push(AxaptaProject {
+            id: "p2".into(),
+            name: " tXp IV ".into(),
+            jira_keys: vec![" txpiv ".into(), "".into()],
+        });
         update(&conn, &input).unwrap();
 
         let s = get(&conn).unwrap().values;
@@ -372,6 +472,8 @@ mod tests {
         assert_eq!(s.theme_mode, ThemeMode::Dark);
         assert_eq!(s.overtime_corridor_center_hours, -20);
         assert_eq!(s.recent_entries_limit, 50);
+        assert_eq!(s.axapta_projects[1].name, "tXp IV");
+        assert_eq!(s.axapta_projects[1].jira_keys, ["TXPIV"]);
 
         let raw: String = conn
             .query_row("SELECT breaks FROM settings", [], |r| r.get(0))
@@ -412,6 +514,30 @@ mod tests {
     }
 
     #[test]
+    fn update_rejects_ambiguous_projects() {
+        let conn = open_in_memory().unwrap();
+        let base = get(&conn).unwrap().values;
+        let p = |id: &str, name: &str, keys: &[&str]| AxaptaProject {
+            id: id.into(),
+            name: name.into(),
+            jira_keys: keys.iter().map(|k| (*k).into()).collect(),
+        };
+        let cases = [
+            vec![],
+            vec![p("a", " ", &[])],
+            vec![p("a", "A", &[]), p("a", "B", &[])],
+            vec![p("a", "A", &[]), p("b", " a ", &[])],
+            vec![p("a", "A", &["TXR"]), p("b", "B", &["txr"])],
+        ];
+        for projects in cases {
+            let mut input = base.clone();
+            input.axapta_projects = projects;
+            assert!(update(&conn, &input).is_err());
+        }
+        assert_eq!(get(&conn).unwrap().values, base);
+    }
+
+    #[test]
     fn unknown_enum_values_fall_back_to_the_default() {
         let conn = open_in_memory().unwrap();
         get(&conn).unwrap();
@@ -441,6 +567,13 @@ mod tests {
         );
         assert_eq!(parse_project_keys(Some(r#"[" tx4b ", 3, ""]"#)), ["TX4B"]);
         assert!(parse_project_keys(Some("{}")).is_empty());
+        assert_eq!(parse_axapta_projects(Some("[]")), default_projects());
+        assert_eq!(parse_axapta_projects(Some("nope")), default_projects());
+        let parsed = parse_axapta_projects(Some(
+            r#"[{"id":"x","name":"X","jiraKeys":[" txr "]},{"id":"y"},{"id":"","name":"Z","jiraKeys":[]}]"#,
+        ));
+        assert_eq!(parsed.len(), 1);
+        assert_eq!(parsed[0].jira_keys, ["TXR"]);
     }
 
     #[test]

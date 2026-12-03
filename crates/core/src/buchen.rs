@@ -22,6 +22,7 @@ pub struct RunningEntry {
     pub started_at: String,
     pub is_allgemeines: bool,
     pub category: Option<AllgemeinesCategory>,
+    pub project_id: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Type)]
@@ -136,6 +137,7 @@ pub fn load<Tz: TimeZone>(
             started_at: r.started_at,
             is_allgemeines: r.is_allgemeines,
             category: r.category,
+            project_id: r.project_id,
         }),
         today_committed_seconds,
         overtime_balance_minutes: overtime,
@@ -179,6 +181,7 @@ mod tests {
                 ended_at: Some(end.into()),
                 is_allgemeines: None,
                 category: None,
+                project_id: None,
             },
         )
         .unwrap();
@@ -218,6 +221,7 @@ mod tests {
             &mut conn,
             "run",
             false,
+            None,
             None,
             parse_iso("2026-11-11T07:00:00.000Z").unwrap(),
             &Berlin,

@@ -41,8 +41,9 @@ export function startTimer(
   description: string,
   isAllgemeines = false,
   category: AllgemeinesCategory | null = null,
+  projectId: string | null = null,
 ): Promise<StartTimerResult> {
-  return unwrap(commands.startTimer(description ?? "", isAllgemeines, category));
+  return unwrap(commands.startTimer(description ?? "", isAllgemeines, category, projectId));
 }
 
 export function stopTimer(): Promise<StopTimerResult> {
@@ -62,6 +63,11 @@ export async function updateRunningAllgemeines(
 
 export async function updateRunningCategory(category: AllgemeinesCategory): Promise<void> {
   await unwrap(commands.updateRunningCategory(category));
+}
+
+/** `null` = assign the project automatically. */
+export async function updateRunningProject(projectId: string | null): Promise<void> {
+  await unwrap(commands.updateRunningProject(projectId));
 }
 
 export function updateRunningStartedAt(startedAtIso: string): Promise<ActionResult> {
@@ -94,6 +100,8 @@ type EntryFields = {
   endedAt?: string;
   isAllgemeines?: boolean;
   category?: AllgemeinesCategory | null;
+  /** `null` = automatic. Always written, also on edits. */
+  projectId?: string | null;
 };
 
 function entryInput(input: EntryFields) {
@@ -103,6 +111,7 @@ function entryInput(input: EntryFields) {
     endedAt: input.endedAt ?? null,
     isAllgemeines: input.isAllgemeines ?? null,
     category: input.category ?? null,
+    projectId: input.projectId ?? null,
   };
 }
 
@@ -116,7 +125,12 @@ export function updateEntry(id: number, input: EntryFields): Promise<ActionResul
 
 export function updateEntries(
   ids: number[],
-  input: { description: string; isAllgemeines: boolean; category: AllgemeinesCategory | null },
+  input: {
+    description: string;
+    isAllgemeines: boolean;
+    category: AllgemeinesCategory | null;
+    projectId: string | null;
+  },
 ): Promise<ActionResult> {
   return toActionResult(commands.updateEntries(ids, input));
 }

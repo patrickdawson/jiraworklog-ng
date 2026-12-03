@@ -16,9 +16,12 @@ export type {
 export function descGroupKey(v: {
   isAllgemeines: boolean;
   category: AllgemeinesCategory | null;
+  projectId?: string | null;
   description: string;
 }): string {
-  return `${v.isAllgemeines ? `A:${v.category ?? ""}` : "P"}|${v.description.trim()}`;
+  const prefix = v.isAllgemeines ? `A:${v.category ?? ""}` : "P";
+  const project = v.projectId ? `@${v.projectId}` : "";
+  return `${prefix}${project}|${v.description.trim()}`;
 }
 
 export type { BalancePoint, GroupTotal_Serialize as GroupTotal } from "@/bindings";

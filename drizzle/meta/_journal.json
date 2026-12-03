@@ -78,6 +78,13 @@
       "when": 1779340767576,
       "tag": "0010_add_absences",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "6",
+      "when": 1779340767577,
+      "tag": "0011_add_axapta_projects",
+      "breakpoints": true
     }
   ]
 }
