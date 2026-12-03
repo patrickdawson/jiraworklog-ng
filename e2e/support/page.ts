@@ -336,6 +336,11 @@ export class Loc {
     });
   }
 
+  /** Picks the option with this visible text, as Playwright's `selectOption({ label })`. */
+  async selectOption(label: string): Promise<void> {
+    await this.retry("selectOption", (el) => el.selectByVisibleText(label));
+  }
+
   /** Focuses the element and presses one key. */
   async press(key: keyof typeof KEYS): Promise<void> {
     await this.focus();

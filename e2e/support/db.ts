@@ -18,6 +18,7 @@ export type TimeEntry = {
   jiraIssueKey: string | null;
   isAllgemeines: boolean;
   category: string | null;
+  projectId: string | null;
   createdAt: string;
   updatedAt: string;
 };
@@ -49,6 +50,8 @@ export type SettingsRow = {
   overtimeCorridorRangeHours: number;
   awayCheckEnabled: boolean;
   recentEntriesLimit: number;
+  /** JSON: `[{ id, name, jiraKeys }]`. */
+  axaptaProjects: string;
   updatedAt: string;
 };
 
@@ -79,6 +82,7 @@ const BASELINE: SettingsPatch = {
   overtimeCorridorRangeHours: 40,
   awayCheckEnabled: true,
   recentEntriesLimit: 15,
+  axaptaProjects: JSON.stringify([{ id: "standard", name: "Standard", jiraKeys: [] }]),
 };
 
 const toSnake = (key: string) => key.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`);
