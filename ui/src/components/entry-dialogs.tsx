@@ -17,6 +17,7 @@ import type { DescGroup, EntryView, RecentEntry } from "@/lib/entries";
 import { GroupColorPicker } from "@/components/group-color-picker";
 import { IssueKeyLink } from "@/components/issue-key-link";
 import { groupColorKey } from "@/lib/group-color";
+import { resolveProject, useProjectSettings } from "@/lib/projects";
 
 export const DEFAULT_CATEGORY: AllgemeinesCategory = "Projektorganisation";
 
@@ -47,6 +48,53 @@ export function CategorySelect({
         {ALLGEMEINES_CATEGORIES.map((c) => (
           <option key={c} value={c}>
             {c}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+/**
+ * Dropdown for the Axapta project of an entry: "Automatisch" (`null`, named
+ * after the project it resolves to) or one picked by hand. Hidden while there
+ * is only one project.
+ */
+export function ProjectSelect({
+  value,
+  onChange,
+  description,
+  disabled,
+}: {
+  value: string | null;
+  onChange: (projectId: string | null) => void;
+  /** The entry's live text, for the automatic assignment. */
+  description: string;
+  disabled?: boolean;
+}) {
+  const settings = useProjectSettings();
+  if (!settings || settings.axaptaProjects.length < 2) return null;
+  const projects = settings.axaptaProjects;
+  const auto = resolveProject(settings, description, null);
+  const selected = projects.some((p) => p.id === value) ? value! : "";
+  return (
+    <label className="flex items-center gap-2 text-[13px]">
+      <span style={{ color: "var(--text-2)" }}>Projekt</span>
+      <select
+        value={selected}
+        disabled={disabled}
+        onChange={(e) => onChange(e.target.value || null)}
+        className="rounded-md border px-2 py-1 text-[13px] outline-none"
+        style={{
+          background: "var(--surface-2)",
+          borderColor: "var(--border-strong)",
+          color: "var(--text)",
+        }}
+      >
+        <option value="">Automatisch ({auto?.name})</option>
+        {projects.map((p) => (
+          <option key={p.id} value={p.id}>
+            {p.name}
           </option>
         ))}
       </select>
@@ -236,6 +284,7 @@ export function EditEntryDialog({
   const [category, setCategory] = useState<AllgemeinesCategory>(
     entry?.category ?? DEFAULT_CATEGORY,
   );
+  const [projectId, setProjectId] = useState<string | null>(entry?.projectId ?? null);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const confirm = useConfirm();
@@ -252,6 +301,7 @@ export function EditEntryDialog({
     setDescription(recent.description);
     setIsAllgemeines(recent.isAllgemeines);
     setCategory(recent.category ?? DEFAULT_CATEGORY);
+    setProjectId(recent.projectId ?? null);
   }
 
   async function onSave() {
@@ -259,6 +309,7 @@ export function EditEntryDialog({
     setError(null);
     try {
       const input = {
+        projectId,
         description,
         startedAt: fromLocalInputValue(startedAt),
         endedAt: fromLocalInputValue(endedAt),
@@ -311,6 +362,7 @@ export function EditEntryDialog({
           {isAllgemeines && (
             <CategorySelect value={category} onChange={setCategory} />
           )}
+          <ProjectSelect value={projectId} onChange={setProjectId} description={description} />
           {colorKey && (
             <div className="flex items-center gap-2 text-[13px]">
               <GroupColorPicker
@@ -370,8 +422,8 @@ export function EditEntryDialog({
 // ───────────────────────── Edit group dialog ───────────────────────
 
 /**
- * Changes the description, Allgemeines flag and category of every entry in a
- * Buchen group at once. Times stay as they are.
+ * Changes the description, Allgemeines flag, category and project of every
+ * entry in a Buchen group at once. Times stay as they are.
  */
 export function EditGroupDialog({
   group,
@@ -387,6 +439,7 @@ export function EditGroupDialog({
   const [category, setCategory] = useState<AllgemeinesCategory>(
     group.category ?? DEFAULT_CATEGORY,
   );
+  const [projectId, setProjectId] = useState<string | null>(group.projectId ?? null);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const count = group.entries.length;
@@ -396,6 +449,7 @@ export function EditGroupDialog({
     setDescription(recent.description);
     setIsAllgemeines(recent.isAllgemeines);
     setCategory(recent.category ?? DEFAULT_CATEGORY);
+    setProjectId(recent.projectId ?? null);
   }
 
   async function onSave() {
@@ -408,6 +462,7 @@ export function EditGroupDialog({
           description,
           isAllgemeines,
           category: isAllgemeines ? category : null,
+          projectId,
         },
       );
       if (res.ok) onClose();
@@ -441,6 +496,7 @@ export function EditGroupDialog({
           {isAllgemeines && (
             <CategorySelect value={category} onChange={setCategory} />
           )}
+          <ProjectSelect value={projectId} onChange={setProjectId} description={description} />
         </div>
         <div className="text-[13px]" style={{ color: "var(--text-2)" }}>
           Gilt für {count} Einträge.

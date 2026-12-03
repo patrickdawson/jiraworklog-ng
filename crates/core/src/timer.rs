@@ -118,18 +118,21 @@ pub fn start<Tz: TimeZone>(
     description: &str,
     is_allgemeines: bool,
     category: Option<AllgemeinesCategory>,
+    project_id: Option<&str>,
     now: DateTime<Utc>,
     tz: &Tz,
 ) -> Result<StartTimerResult> {
     let tx = conn.transaction()?;
     let previous = close_running(&tx, now, tz)?;
     tx.execute(
-        "INSERT INTO time_entries (description, started_at, is_allgemeines, category) VALUES (?1, ?2, ?3, ?4)",
+        "INSERT INTO time_entries (description, started_at, is_allgemeines, category, project_id)
+         VALUES (?1, ?2, ?3, ?4, ?5)",
         params![
             description,
             to_iso(now),
             is_allgemeines,
-            category_text(AllgemeinesCategory::resolve(is_allgemeines, category))
+            category_text(AllgemeinesCategory::resolve(is_allgemeines, category)),
+            project_id
         ],
     )?;
     tx.commit()?;
@@ -195,6 +198,15 @@ pub fn update_running_category(conn: &Connection, category: AllgemeinesCategory)
     Ok(())
 }
 
+/// Picks the Axapta project of the running timer; `None` = automatic.
+pub fn update_running_project(conn: &Connection, project_id: Option<&str>) -> Result<()> {
+    conn.execute(
+        "UPDATE time_entries SET project_id = ?1, updated_at = ?2 WHERE ended_at IS NULL",
+        params![project_id, to_iso(Utc::now())],
+    )?;
+    Ok(())
+}
+
 /// Back-dates the running timer.
 pub fn update_running_started_at(
     conn: &Connection,
@@ -223,6 +235,8 @@ pub struct EntryInput {
     pub ended_at: Option<String>,
     pub is_allgemeines: Option<bool>,
     pub category: Option<AllgemeinesCategory>,
+    /// The Axapta project; `None` = automatic. Always written, also on edits.
+    pub project_id: Option<String>,
 }
 
 /// Checks a start/end pair and normalises both to the stored format.
@@ -247,14 +261,15 @@ pub fn create_manual_entry(conn: &Connection, input: &EntryInput) -> Result<()> 
     let (start, end) = checked_span(s, e)?;
     let is_allgemeines = input.is_allgemeines.unwrap_or(false);
     conn.execute(
-        "INSERT INTO time_entries (description, started_at, ended_at, is_allgemeines, category)
-         VALUES (?1, ?2, ?3, ?4, ?5)",
+        "INSERT INTO time_entries (description, started_at, ended_at, is_allgemeines, category, project_id)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
         params![
             input.description,
             start,
             end,
             is_allgemeines,
-            category_text(AllgemeinesCategory::resolve(is_allgemeines, input.category))
+            category_text(AllgemeinesCategory::resolve(is_allgemeines, input.category)),
+            input.project_id
         ],
     )?;
     Ok(())
@@ -262,9 +277,12 @@ pub fn create_manual_entry(conn: &Connection, input: &EntryInput) -> Result<()> 
 
 /// Edits an entry. Times are only changed when both are given.
 pub fn update_entry(conn: &Connection, id: i32, input: &EntryInput) -> Result<()> {
-    let mut sets: Vec<&str> = vec!["description = ?", "updated_at = ?"];
-    let mut values: Vec<rusqlite::types::Value> =
-        vec![input.description.clone().into(), to_iso(Utc::now()).into()];
+    let mut sets: Vec<&str> = vec!["description = ?", "project_id = ?", "updated_at = ?"];
+    let mut values: Vec<rusqlite::types::Value> = vec![
+        input.description.clone().into(),
+        input.project_id.clone().into(),
+        to_iso(Utc::now()).into(),
+    ];
 
     if let (Some(s), Some(e)) = (input.started_at.as_deref(), input.ended_at.as_deref()) {
         if !s.is_empty() && !e.is_empty() {
@@ -292,13 +310,15 @@ pub fn update_entry(conn: &Connection, id: i32, input: &EntryInput) -> Result<()
     Ok(())
 }
 
-/// The "Gruppe bearbeiten" dialog: same text, flag and category for many entries.
+/// The "Gruppe bearbeiten" dialog: same text, flag, category and project for
+/// many entries.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct EntriesTextInput {
     pub description: String,
     pub is_allgemeines: bool,
     pub category: Option<AllgemeinesCategory>,
+    pub project_id: Option<String>,
 }
 
 pub fn update_entries(conn: &mut Connection, ids: &[i32], input: &EntriesTextInput) -> Result<()> {
@@ -313,9 +333,16 @@ pub fn update_entries(conn: &mut Connection, ids: &[i32], input: &EntriesTextInp
     let tx = conn.transaction()?;
     for id in ids {
         tx.execute(
-            "UPDATE time_entries SET description = ?1, is_allgemeines = ?2, category = ?3, updated_at = ?4
-             WHERE id = ?5",
-            params![input.description, input.is_allgemeines, category, now, id],
+            "UPDATE time_entries SET description = ?1, is_allgemeines = ?2, category = ?3,
+             project_id = ?4, updated_at = ?5 WHERE id = ?6",
+            params![
+                input.description,
+                input.is_allgemeines,
+                category,
+                input.project_id,
+                now,
+                id
+            ],
         )?;
     }
     tx.commit()?;
@@ -345,6 +372,7 @@ mod tests {
             "first",
             false,
             None,
+            None,
             at("2026-11-10T08:00:00.000Z"),
             &Berlin,
         )
@@ -356,6 +384,7 @@ mod tests {
             &mut conn,
             "second",
             true,
+            None,
             None,
             at("2026-11-10T08:00:30.000Z"),
             &Berlin,
@@ -399,6 +428,7 @@ mod tests {
             "x",
             false,
             None,
+            None,
             at("2026-11-10T10:59:30.000Z"),
             &Berlin,
         )
@@ -412,7 +442,7 @@ mod tests {
     fn running_updates() {
         let mut conn = open_in_memory().unwrap();
         let now = at("2026-11-10T08:00:00.000Z");
-        start(&mut conn, "x", false, None, now, &Berlin).unwrap();
+        start(&mut conn, "x", false, None, None, now, &Berlin).unwrap();
         update_running_description(&conn, "TXR-1 y").unwrap();
         update_running_allgemeines(&conn, true, Some(AllgemeinesCategory::Release)).unwrap();
         let r = store::running_entry(&conn).unwrap().unwrap();
@@ -422,6 +452,15 @@ mod tests {
         );
 
         update_running_category(&conn, AllgemeinesCategory::Qa).unwrap();
+        update_running_project(&conn, Some("p2")).unwrap();
+        assert_eq!(
+            store::running_entry(&conn)
+                .unwrap()
+                .unwrap()
+                .project_id
+                .as_deref(),
+            Some("p2")
+        );
         update_running_allgemeines(&conn, false, None).unwrap();
         let r = store::running_entry(&conn).unwrap().unwrap();
         assert_eq!(r.category, None);
@@ -450,6 +489,7 @@ mod tests {
             ended_at: Some("2026-11-10T08:00:00.000Z".into()),
             is_allgemeines: Some(true),
             category: None,
+            project_id: None,
         };
         assert_eq!(
             create_manual_entry(&conn, &input).unwrap_err().to_string(),
@@ -466,6 +506,7 @@ mod tests {
             ended_at: None,
             is_allgemeines: Some(false),
             category: Some(AllgemeinesCategory::Qa),
+            project_id: Some("p2".into()),
         };
         update_entry(&conn, e.id, &edit).unwrap();
         let e2 = store::entry_by_id(&conn, e.id).unwrap().unwrap();
@@ -473,6 +514,7 @@ mod tests {
             (e2.description.as_str(), e2.is_allgemeines, e2.category),
             ("edited", false, None)
         );
+        assert_eq!(e2.project_id.as_deref(), Some("p2"));
         assert_eq!(e2.started_at, e.started_at);
 
         create_manual_entry(&conn, &input).unwrap();
@@ -485,12 +527,15 @@ mod tests {
             description: "same".into(),
             is_allgemeines: true,
             category: Some(AllgemeinesCategory::Release),
+            project_id: Some("p3".into()),
         };
         update_entries(&mut conn, &ids, &group).unwrap();
         assert!(store::all_entries(&conn)
             .unwrap()
             .iter()
-            .all(|e| e.description == "same" && e.category == Some(AllgemeinesCategory::Release)));
+            .all(|e| e.description == "same"
+                && e.category == Some(AllgemeinesCategory::Release)
+                && e.project_id.as_deref() == Some("p3")));
         assert!(update_entries(&mut conn, &[], &group).is_err());
 
         delete_entry(&conn, ids[0]).unwrap();

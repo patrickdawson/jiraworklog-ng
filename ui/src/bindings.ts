@@ -24,11 +24,13 @@ export const commands = {
 	/**  One page of the entries behind a "Zeit pro Ticket" bar. */
 	groupEntries: (input: GroupEntriesInput) => typedError<GroupEntriesPage, CommandError>(__TAURI_INVOKE("group_entries", { input })),
 	/**  Stops any running timer, then starts a new one. */
-	startTimer: (description: string, isAllgemeines: boolean, category: AllgemeinesCategory | null) => typedError<StartTimerResult, CommandError>(__TAURI_INVOKE("start_timer", { description, isAllgemeines, category })),
+	startTimer: (description: string, isAllgemeines: boolean, category: AllgemeinesCategory | null, projectId: string | null) => typedError<StartTimerResult, CommandError>(__TAURI_INVOKE("start_timer", { description, isAllgemeines, category, projectId })),
 	stopTimer: () => typedError<StopTimerResult, CommandError>(__TAURI_INVOKE("stop_timer")),
 	updateRunningDescription: (description: string) => typedError<null, CommandError>(__TAURI_INVOKE("update_running_description", { description })),
 	updateRunningAllgemeines: (isAllgemeines: boolean, category: AllgemeinesCategory | null) => typedError<null, CommandError>(__TAURI_INVOKE("update_running_allgemeines", { isAllgemeines, category })),
 	updateRunningCategory: (category: AllgemeinesCategory) => typedError<null, CommandError>(__TAURI_INVOKE("update_running_category", { category })),
+	/**  Picks the Axapta project of the running timer; `None` = automatic. */
+	updateRunningProject: (projectId: string | null) => typedError<null, CommandError>(__TAURI_INVOKE("update_running_project", { projectId })),
 	/**  Back-dates the running timer. */
 	updateRunningStartedAt: (startedAt: string) => typedError<null, CommandError>(__TAURI_INVOKE("update_running_started_at", { startedAt })),
 	createManualEntry: (input: EntryInput_Deserialize) => typedError<null, CommandError>(__TAURI_INVOKE("create_manual_entry", { input })),
@@ -203,6 +205,17 @@ export type AwayPeriod = {
 	to: string,
 };
 
+/**
+ *  A project the user books hours on in Axapta, under its own name (the
+ *  Axapta key stays out of the tool). Entries of an issue whose project key is
+ *  in `jira_keys` belong to it unless they pick another project.
+ */
+export type AxaptaProject = {
+	id: string,
+	name: string,
+	jiraKeys: string[],
+};
+
 export type BalancePoint = {
 	key: string,
 	minutes: number,
@@ -348,6 +361,8 @@ export type DescGroup_Deserialize = {
 	allSubmitted: boolean,
 	isAllgemeines: boolean,
 	category?: AllgemeinesCategory | null,
+	/**  The Axapta project picked by hand; `None` = assigned automatically. */
+	projectId?: string | null,
 };
 
 export type DescGroup_Serialize = {
@@ -358,23 +373,36 @@ export type DescGroup_Serialize = {
 	allSubmitted: boolean,
 	isAllgemeines: boolean,
 	category: AllgemeinesCategory | null,
+	/**  The Axapta project picked by hand; `None` = assigned automatically. */
+	projectId: string | null,
 };
 
-/**  The "Gruppe bearbeiten" dialog: same text, flag and category for many entries. */
+/**
+ *  The "Gruppe bearbeiten" dialog: same text, flag, category and project for
+ *  many entries.
+ */
 export type EntriesTextInput = EntriesTextInput_Serialize | EntriesTextInput_Deserialize;
 
-/**  The "Gruppe bearbeiten" dialog: same text, flag and category for many entries. */
+/**
+ *  The "Gruppe bearbeiten" dialog: same text, flag, category and project for
+ *  many entries.
+ */
 export type EntriesTextInput_Deserialize = {
 	description: string,
 	isAllgemeines: boolean,
 	category?: AllgemeinesCategory | null,
+	projectId?: string | null,
 };
 
-/**  The "Gruppe bearbeiten" dialog: same text, flag and category for many entries. */
+/**
+ *  The "Gruppe bearbeiten" dialog: same text, flag, category and project for
+ *  many entries.
+ */
 export type EntriesTextInput_Serialize = {
 	description: string,
 	isAllgemeines: boolean,
 	category: AllgemeinesCategory | null,
+	projectId: string | null,
 };
 
 /**  The form of the "Eintrag hinzufügen" and "Eintrag bearbeiten" dialogs. */
@@ -388,6 +416,8 @@ export type EntryInput_Deserialize = {
 	endedAt?: string | null,
 	isAllgemeines?: boolean | null,
 	category?: AllgemeinesCategory | null,
+	/**  The Axapta project; `None` = automatic. Always written, also on edits. */
+	projectId?: string | null,
 };
 
 /**  The form of the "Eintrag hinzufügen" and "Eintrag bearbeiten" dialogs. */
@@ -398,6 +428,8 @@ export type EntryInput_Serialize = {
 	endedAt: string | null,
 	isAllgemeines: boolean | null,
 	category: AllgemeinesCategory | null,
+	/**  The Axapta project; `None` = automatic. Always written, also on edits. */
+	projectId: string | null,
 };
 
 export type EntryView = EntryView_Serialize | EntryView_Deserialize;
@@ -414,6 +446,8 @@ export type EntryView_Deserialize = {
 	effectiveSeconds: number,
 	isAllgemeines: boolean,
 	category?: AllgemeinesCategory | null,
+	/**  The Axapta project picked by hand; `None` = assigned automatically. */
+	projectId?: string | null,
 };
 
 export type EntryView_Serialize = {
@@ -428,6 +462,8 @@ export type EntryView_Serialize = {
 	effectiveSeconds: number,
 	isAllgemeines: boolean,
 	category: AllgemeinesCategory | null,
+	/**  The Axapta project picked by hand; `None` = assigned automatically. */
+	projectId: string | null,
 };
 
 /**  Palette a group can be colored with; the theme decides the shade. */
@@ -587,6 +623,8 @@ export type RecentEntry_Deserialize = {
 	issueKey?: string | null,
 	isAllgemeines: boolean,
 	category?: AllgemeinesCategory | null,
+	/**  The Axapta project picked by hand; `None` = assigned automatically. */
+	projectId?: string | null,
 	count: number,
 	totalSeconds: number,
 	lastStartedAt: string,
@@ -599,6 +637,8 @@ export type RecentEntry_Serialize = {
 	issueKey?: string,
 	isAllgemeines: boolean,
 	category: AllgemeinesCategory | null,
+	/**  The Axapta project picked by hand; `None` = assigned automatically. */
+	projectId: string | null,
 	count: number,
 	totalSeconds: number,
 	lastStartedAt: string,
@@ -665,6 +705,7 @@ export type RunningEntry_Deserialize = {
 	startedAt: string,
 	isAllgemeines: boolean,
 	category?: AllgemeinesCategory | null,
+	projectId?: string | null,
 };
 
 export type RunningEntry_Serialize = {
@@ -673,6 +714,7 @@ export type RunningEntry_Serialize = {
 	startedAt: string,
 	isAllgemeines: boolean,
 	category: AllgemeinesCategory | null,
+	projectId: string | null,
 };
 
 /**  The stored settings: the editable values plus when they last changed. */
@@ -705,6 +747,8 @@ export type SettingsInput_Deserialize = {
 	awayCheckEnabled: boolean,
 	/**  How many suggestions the description dropdown offers. */
 	recentEntriesLimit: number,
+	/**  Never empty; the first project is the default. */
+	axaptaProjects: AxaptaProject[],
 };
 
 /**  The editable settings, as the settings form sends them. */
@@ -731,6 +775,8 @@ export type SettingsInput_Serialize = {
 	awayCheckEnabled: boolean,
 	/**  How many suggestions the description dropdown offers. */
 	recentEntriesLimit: number,
+	/**  Never empty; the first project is the default. */
+	axaptaProjects: AxaptaProject[],
 };
 
 /**  The stored settings: the editable values plus when they last changed. */

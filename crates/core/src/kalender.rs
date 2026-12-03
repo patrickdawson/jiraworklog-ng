@@ -171,6 +171,7 @@ mod tests {
                 ended_at: Some(end.into()),
                 is_allgemeines: None,
                 category: None,
+                project_id: None,
             },
         )
         .unwrap();
@@ -203,6 +204,7 @@ mod tests {
             &mut conn,
             "run",
             false,
+            None,
             None,
             parse_iso("2026-11-11T07:00:00.000Z").unwrap(),
             &Berlin,

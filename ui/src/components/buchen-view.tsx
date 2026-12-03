@@ -13,6 +13,7 @@ import {
   updateRunningAllgemeines,
   updateRunningCategory,
   updateRunningDescription,
+  updateRunningProject,
   updateRunningStartedAt,
   type DayBookingPlan,
   type SubmitResult,
@@ -27,6 +28,7 @@ import {
   EditGroupDialog,
   Field,
   Modal,
+  ProjectSelect,
   TextInput,
   defaultEndedAt,
   defaultStartedAt,
@@ -40,6 +42,7 @@ import {
   type EntryView,
   type RecentEntry,
 } from "@/lib/entries";
+import { resolveProject, useProjectSettings } from "@/lib/projects";
 import { DescriptionCombobox } from "@/components/description-combobox";
 import { GroupColorPicker } from "@/components/group-color-picker";
 import { IssueKeyLink } from "@/components/issue-key-link";
@@ -61,6 +64,14 @@ export type JiraScope =
   | { kind: "day"; dayKey: string; label: string }
   | { kind: "all" };
 
+/** Starts the timer again with a group's text, flag, category and project. */
+type PlayHandler = (
+  description: string,
+  isAllgemeines: boolean,
+  category: AllgemeinesCategory | null,
+  projectId: string | null,
+) => void;
+
 export type BuchenData = {
   running: {
     id: number;
@@ -68,6 +79,7 @@ export type BuchenData = {
     startedAt: string;
     isAllgemeines: boolean;
     category: AllgemeinesCategory | null;
+    projectId: string | null;
   } | null;
   todayCommittedSeconds: number;
   /** Overtime balance from finished entries only. */
@@ -232,8 +244,8 @@ export function BuchenView({ data }: { data: BuchenData }) {
                 day={day}
                 jiraConfigured={config.jiraConfigured}
                 forceBooking={config.forceBooking}
-                onPlay={async (text, allgemeines, category) => {
-                  const r = await startTimer(text, allgemeines, category);
+                onPlay={async (text, allgemeines, category, projectId) => {
+                  const r = await startTimer(text, allgemeines, category, projectId);
                   if (r.previousDiscarded) {
                     setToast(
                       "Vorheriger Eintrag verworfen (kürzer als 1 Minute).",
@@ -477,6 +489,7 @@ function TimerCard({
   const [category, setCategory] = useState<AllgemeinesCategory>(
     running?.category ?? DEFAULT_CATEGORY,
   );
+  const [projectId, setProjectId] = useState<string | null>(running?.projectId ?? null);
   const [pending, setPending] = useState(false);
   const [editStart, setEditStart] = useState(false);
   const [startDraft, setStartDraft] = useState("");
@@ -488,6 +501,7 @@ function TimerCard({
       setDraft(running?.description ?? "");
       setAllgemeines(running?.isAllgemeines ?? false);
       setCategory(running?.category ?? DEFAULT_CATEGORY);
+      setProjectId(running?.projectId ?? null);
       setEditStart(false);
       lastSyncedRef.current = running?.id ?? null;
     }
@@ -496,6 +510,7 @@ function TimerCard({
     running?.description,
     running?.isAllgemeines,
     running?.category,
+    running?.projectId,
   ]);
 
   async function onStart() {
@@ -506,6 +521,7 @@ function TimerCard({
         draft,
         allgemeines,
         allgemeines ? category : null,
+        projectId,
       );
       if (r.previousDiscarded) {
         onToast("Vorheriger Eintrag verworfen (kürzer als 1 Minute).");
@@ -518,9 +534,9 @@ function TimerCard({
   /**
    * Continue a recent entry. Same semantics as the repeat button in the
    * history: `startTimer` closes whatever is running and inserts a new row.
-   * The draft, checkbox and category are not set here — the query reload that
-   * follows changes `running.id`, and the sync effect above resets all three
-   * from the reloaded data.
+   * The draft, checkbox, category and project are not set here — the query
+   * reload that follows changes `running.id`, and the sync effect above resets
+   * them from the reloaded data.
    */
   async function pickRecent(entry: RecentEntry) {
     if (pending) return;
@@ -530,6 +546,7 @@ function TimerCard({
         entry.description,
         entry.isAllgemeines,
         entry.category,
+        entry.projectId ?? null,
       );
       if (r.previousDiscarded) {
         onToast("Vorheriger Eintrag verworfen (kürzer als 1 Minute).");
@@ -571,6 +588,13 @@ function TimerCard({
     setCategory(next);
     if (running && allgemeines) {
       await updateRunningCategory(next);
+    }
+  }
+
+  async function changeProject(next: string | null) {
+    setProjectId(next);
+    if (running) {
+      await updateRunningProject(next);
     }
   }
 
@@ -744,6 +768,7 @@ function TimerCard({
         {allgemeines && (
           <CategorySelect value={category} onChange={changeCategory} />
         )}
+        <ProjectSelect value={projectId} onChange={changeProject} description={draft} />
       </div>
     </Card>
   );
@@ -785,11 +810,7 @@ function DaySection({
   day: DayGroup;
   jiraConfigured: boolean;
   forceBooking: boolean;
-  onPlay: (
-    description: string,
-    isAllgemeines: boolean,
-    category: AllgemeinesCategory | null,
-  ) => void;
+  onPlay: PlayHandler;
   onEdit: (entry: EntryView) => void;
   onEditGroup: (group: DescGroup) => void;
   onSubmitJira: () => void;
@@ -850,11 +871,7 @@ function GroupRow({
   onEditGroup,
 }: {
   group: DescGroup;
-  onPlay: (
-    description: string,
-    isAllgemeines: boolean,
-    category: AllgemeinesCategory | null,
-  ) => void;
+  onPlay: PlayHandler;
   onEdit: (entry: EntryView) => void;
   onEditGroup: (group: DescGroup) => void;
 }) {
@@ -872,6 +889,11 @@ function GroupRow({
   const groupLabel = group.isAllgemeines
     ? `Allgemein · ${group.category ?? "—"}`
     : (group.issueKey ?? "kein Issue-Key");
+  const projectSettings = useProjectSettings();
+  const projectName =
+    projectSettings && projectSettings.axaptaProjects.length > 1
+      ? resolveProject(projectSettings, group.description, group.projectId)?.name
+      : undefined;
 
   async function onDeleteSingle() {
     if (!singleEntry || pendingDelete) return;
@@ -940,6 +962,11 @@ function GroupRow({
                 groupLabel
               )}
             </div>
+            {projectName && (
+              <div className="text-[12px]" style={{ color: "var(--text-3)" }}>
+                · {projectName}
+              </div>
+            )}
           </div>
         </div>
 
@@ -956,7 +983,12 @@ function GroupRow({
         <IconButton
           title="Mit gleicher Beschreibung neu starten"
           onClick={() =>
-            onPlay(group.description, group.isAllgemeines, group.category)
+            onPlay(
+              group.description,
+              group.isAllgemeines,
+              group.category,
+              group.projectId ?? null,
+            )
           }
         >
           <svg viewBox="0 0 24 24" fill="currentColor" className="h-[14px] w-[14px]">
@@ -1116,6 +1148,7 @@ function ManualEntryDialog({
   const [endedAt, setEndedAt] = useState(defaultEndedAt());
   const [isAllgemeines, setIsAllgemeines] = useState(false);
   const [category, setCategory] = useState<AllgemeinesCategory>(DEFAULT_CATEGORY);
+  const [projectId, setProjectId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
@@ -1129,6 +1162,7 @@ function ManualEntryDialog({
         endedAt: fromLocalInputValue(endedAt),
         isAllgemeines,
         category: isAllgemeines ? category : null,
+        projectId,
       });
       if (res.ok) onClose();
       else setError(res.message ?? "Speichern fehlgeschlagen.");
@@ -1147,6 +1181,7 @@ function ManualEntryDialog({
             setDescription(recent.description);
             setIsAllgemeines(recent.isAllgemeines);
             setCategory(recent.category ?? DEFAULT_CATEGORY);
+            setProjectId(recent.projectId ?? null);
           }}
           recents={recents}
           isAllgemeines={isAllgemeines}
@@ -1165,6 +1200,7 @@ function ManualEntryDialog({
           {isAllgemeines && (
             <CategorySelect value={category} onChange={setCategory} />
           )}
+          <ProjectSelect value={projectId} onChange={setProjectId} description={description} />
         </div>
         <div className="grid grid-cols-2 gap-3.5">
           <Field label="Beginn">

@@ -8,7 +8,7 @@ use specta::Type;
 
 use crate::days::{day_key, day_key_of, day_label, is_weekend_key, parse_iso};
 use crate::description::parse_description;
-use crate::settings::BreakWindow;
+use crate::settings::{AxaptaProject, BreakWindow, SettingsInput};
 use crate::time::js_round;
 use crate::work_time::effective_duration_seconds;
 
@@ -65,6 +65,8 @@ pub struct TimeEntry {
     pub jira_issue_key: Option<String>,
     pub is_allgemeines: bool,
     pub category: Option<AllgemeinesCategory>,
+    /// The Axapta project picked by hand; `None` = assigned automatically.
+    pub project_id: Option<String>,
 }
 
 /// What the entry analysis needs from the settings.
@@ -91,6 +93,8 @@ pub struct EntryView {
     pub effective_seconds: f64,
     pub is_allgemeines: bool,
     pub category: Option<AllgemeinesCategory>,
+    /// The Axapta project picked by hand; `None` = assigned automatically.
+    pub project_id: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Type)]
@@ -105,6 +109,8 @@ pub struct DescGroup {
     pub all_submitted: bool,
     pub is_allgemeines: bool,
     pub category: Option<AllgemeinesCategory>,
+    /// The Axapta project picked by hand; `None` = assigned automatically.
+    pub project_id: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Type)]
@@ -128,6 +134,8 @@ pub struct RecentEntry {
     pub issue_key: Option<String>,
     pub is_allgemeines: bool,
     pub category: Option<AllgemeinesCategory>,
+    /// The Axapta project picked by hand; `None` = assigned automatically.
+    pub project_id: Option<String>,
     pub count: i32,
     #[specta(type = crate::JsNumber)]
     pub total_seconds: f64,
@@ -141,18 +149,45 @@ pub const RECENT_WINDOW_DAYS: u32 = 30;
 pub const DEFAULT_HISTORY_DAYS: u32 = RECENT_WINDOW_DAYS;
 
 /// Identity of "the same piece of work": Allgemeines flag + category + the
-/// trimmed description, case-sensitive.
+/// hand-picked project, if any + the trimmed description, case-sensitive.
 pub fn desc_group_key(
     is_allgemeines: bool,
     category: Option<AllgemeinesCategory>,
+    project_id: Option<&str>,
     description: &str,
 ) -> String {
-    let prefix = if is_allgemeines {
+    let mut prefix = if is_allgemeines {
         format!("A:{}", category.map(|c| c.as_str()).unwrap_or(""))
     } else {
         "P".into()
     };
+    if let Some(p) = project_id {
+        prefix = format!("{prefix}@{p}");
+    }
     format!("{prefix}|{}", description.trim())
+}
+
+/// The Axapta project an entry's time belongs to: the hand-picked one while it
+/// still exists, else the project the Jira key of the issue in its description
+/// is assigned to, else the default (first) project.
+pub fn resolve_project<'a>(entry: &TimeEntry, s: &'a SettingsInput) -> &'a AxaptaProject {
+    let projects = &s.axapta_projects;
+    let picked = entry
+        .project_id
+        .as_deref()
+        .and_then(|id| projects.iter().find(|p| p.id == id));
+    let mapped = || {
+        let issue = parse_description(&entry.description, &s.jira_project_keys).issue_key?;
+        let key = issue.rsplit_once('-')?.0;
+        projects
+            .iter()
+            .find(|p| p.jira_keys.iter().any(|k| k == key))
+    };
+    picked.or_else(mapped).unwrap_or_else(|| {
+        projects
+            .first()
+            .expect("settings keep at least one project")
+    })
 }
 
 /// Effective seconds of a finished entry; 0 for a running or broken one.
@@ -189,6 +224,7 @@ pub fn to_entry_view<Tz: TimeZone>(e: &TimeEntry, cfg: &AnalysisConfig, tz: &Tz)
         ),
         is_allgemeines: e.is_allgemeines,
         category: e.category,
+        project_id: e.project_id.clone(),
     }
 }
 
@@ -216,7 +252,12 @@ pub fn build_day_groups<Tz: TimeZone>(
             let mut order: Vec<String> = Vec::new();
             let mut by_desc: HashMap<String, Vec<EntryView>> = HashMap::new();
             for v in &day_entries {
-                let k = desc_group_key(v.is_allgemeines, v.category, &v.description);
+                let k = desc_group_key(
+                    v.is_allgemeines,
+                    v.category,
+                    v.project_id.as_deref(),
+                    &v.description,
+                );
                 by_desc
                     .entry(k.clone())
                     .or_insert_with(|| {
@@ -238,6 +279,7 @@ pub fn build_day_groups<Tz: TimeZone>(
                         all_submitted: es.iter().all(|e| e.submitted_at.is_some()),
                         is_allgemeines: first.is_allgemeines,
                         category: first.category,
+                        project_id: first.project_id.clone(),
                         entries: es,
                     }
                 })
@@ -280,7 +322,12 @@ pub fn build_recent_entries<Tz: TimeZone>(
             if g.description.trim().is_empty() {
                 continue;
             }
-            let key = desc_group_key(g.is_allgemeines, g.category, &g.description);
+            let key = desc_group_key(
+                g.is_allgemeines,
+                g.category,
+                g.project_id.as_deref(),
+                &g.description,
+            );
             let latest = &g.entries[0].started_at;
             match merged.get_mut(&key) {
                 Some(r) => {
@@ -300,6 +347,7 @@ pub fn build_recent_entries<Tz: TimeZone>(
                             issue_key: g.issue_key.clone(),
                             is_allgemeines: g.is_allgemeines,
                             category: g.category,
+                            project_id: g.project_id.clone(),
                             count: g.entries.len() as i32,
                             total_seconds: g.total_seconds,
                             last_started_at: latest.clone(),
@@ -523,6 +571,7 @@ mod tests {
             jira_issue_key: None,
             is_allgemeines: false,
             category: None,
+            project_id: None,
         }
     }
 
@@ -651,12 +700,46 @@ mod tests {
 
     #[test]
     fn group_key_includes_flag_and_category() {
-        assert_eq!(desc_group_key(false, None, " x "), "P|x");
+        assert_eq!(desc_group_key(false, None, None, " x "), "P|x");
         assert_eq!(
-            desc_group_key(true, Some(AllgemeinesCategory::Qa), "x"),
+            desc_group_key(true, Some(AllgemeinesCategory::Qa), None, "x"),
             "A:QA|x"
         );
-        assert_eq!(desc_group_key(true, None, "x"), "A:|x");
+        assert_eq!(desc_group_key(true, None, None, "x"), "A:|x");
+        assert_eq!(desc_group_key(false, None, Some("p2"), "x"), "P@p2|x");
+    }
+
+    #[test]
+    fn project_resolution() {
+        let project = |id: &str, keys: &[&str]| AxaptaProject {
+            id: id.into(),
+            name: id.to_uppercase(),
+            jira_keys: keys.iter().map(|k| (*k).into()).collect(),
+        };
+        let conn = crate::db::open_in_memory().unwrap();
+        let mut s = crate::settings::get(&conn).unwrap().values;
+        s.jira_project_keys = vec!["TXR".into(), "TXRS".into()];
+        s.axapta_projects = vec![project("std", &[]), project("txp4", &["TXRS"])];
+        let at = "2026-11-10T08:00:00.000Z";
+        let id_of = |e: &TimeEntry| resolve_project(e, &s).id.clone();
+
+        // Mapped by the issue's project key, not by a prefix of it.
+        assert_eq!(id_of(&entry(1, "Fix TXRS-2 x", at, None)), "txp4");
+        assert_eq!(id_of(&entry(2, "Fix TXR-2 x", at, None)), "std");
+        assert_eq!(id_of(&entry(3, "no key", at, None)), "std");
+
+        // A hand-picked project wins; a deleted one falls back to the mapping.
+        let mut picked = entry(4, "Fix TXR-2 x", at, None);
+        picked.project_id = Some("txp4".into());
+        assert_eq!(id_of(&picked), "txp4");
+        let mut gone = entry(5, "Fix TXRS-2 x", at, None);
+        gone.project_id = Some("deleted".into());
+        assert_eq!(id_of(&gone), "txp4");
+
+        // Allgemeines entries are mapped the same way.
+        let mut allg = entry(6, "Besprechung TXRS-2", at, None);
+        allg.is_allgemeines = true;
+        assert_eq!(id_of(&allg), "txp4");
     }
 
     #[test]

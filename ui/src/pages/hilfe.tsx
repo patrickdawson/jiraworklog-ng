@@ -11,6 +11,7 @@ const SECTIONS = [
   { id: "format", title: "Beschreibungsformat" },
   { id: "erfassen", title: "Zeit erfassen" },
   { id: "allgemeines", title: "Allgemeines" },
+  { id: "axapta", title: "Axapta-Projekte" },
   { id: "jira", title: "Nach Jira buchen" },
   { id: "farben", title: "Ticket-Farben" },
   { id: "kalender", title: "Kalender" },
@@ -151,7 +152,7 @@ export function HilfePage() {
               <b>Bearbeiten und löschen</b> — Klicke auf den Stift an einem
               Eintrag. Das Feld <Ui>Beschreibung</Ui> zeigt dieselben Vorschläge
               wie das Timer-Feld. Ein Vorschlag übernimmt Beschreibung,
-              Allgemein-Haken und Kategorie. Gespeichert wird erst mit{" "}
+              Allgemein-Haken, Kategorie und Projekt. Gespeichert wird erst mit{" "}
               <Ui>Speichern</Ui>.
             </li>
             <li>
@@ -200,6 +201,34 @@ export function HilfePage() {
             <li>
               Die Zeit buchst du von Hand in Axapta. Den passenden Bericht
               findest du unter <SectionLink id="auswertung">Auswertung</SectionLink>.
+            </li>
+          </List>
+        </Section>
+
+        <Section id="axapta">
+          <P>
+            Buchst du in Axapta auf mehrere Projekte? Dann lege sie in den{" "}
+            <SectionLink id="einstellungen">Einstellungen</SectionLink> unter{" "}
+            <Ui>Axapta-Projekte</Ui> an.
+          </P>
+          <List>
+            <li>
+              Gib jedem Projekt einen Namen, z. B. „tXp IV“. Die
+              Axapta-Nummer brauchst du nicht.
+            </li>
+            <li>
+              Ordne einem Projekt Jira-Keys zu, z. B. <Code>TXR</Code>. Ein
+              Eintrag mit einem Issue dieses Keys gehört dann dazu. Alles
+              andere gehört zum ersten Projekt, dem Standard.
+            </li>
+            <li>
+              Gibt es mehr als ein Projekt, hat jeder Eintrag das Feld{" "}
+              <Ui>Projekt</Ui>. <Ui>Automatisch</Ui> nennt das zugeordnete
+              Projekt. Wählst du ein anderes, gilt dieses.
+            </li>
+            <li>
+              Der Axapta-Bericht zeigt die Zeiten je Projekt und darunter je
+              Kategorie.
             </li>
           </List>
         </Section>
@@ -381,9 +410,11 @@ export function HilfePage() {
               <b>Stundenzettel</b> — alle Einträge des Zeitraums als PDF.
             </li>
             <li>
-              <b>Axapta-Bericht</b> — Zeit pro Allgemeines-Kategorie für einen
-              Monat, als PDF. Die Zeit ist in Blöcke von max. 24 h geteilt. Zeit
-              auf konkreten Issues zählt als <Code>Implementierung</Code>.
+              <b>Axapta-Bericht</b> — Zeit pro{" "}
+              <SectionLink id="axapta">Axapta-Projekt</SectionLink> und Kategorie
+              für einen Monat, als PDF. Die Zeit ist in Blöcke von max. 24 h
+              geteilt. Zeit auf konkreten Issues zählt als{" "}
+              <Code>Implementierung</Code>.
             </li>
           </List>
         </Section>
@@ -506,6 +537,10 @@ export function HilfePage() {
             </li>
             <li>
               <b>Jira-Anbindung</b> — URL, E-Mail, API-Token, Projekt-Keys.
+            </li>
+            <li>
+              <b>Axapta-Projekte</b> — Name, zugeordnete Jira-Keys,
+              Standardprojekt.
             </li>
             <li>
               <b>Buchung</b> — gebündelt oder einzeln.

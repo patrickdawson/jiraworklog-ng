@@ -121,12 +121,14 @@ pub fn start_timer(
     description: String,
     is_allgemeines: bool,
     category: Option<AllgemeinesCategory>,
+    project_id: Option<String>,
 ) -> CommandResult<StartTimerResult> {
     Ok(timer::start(
         &mut db.lock(),
         &description,
         is_allgemeines,
         category,
+        project_id.as_deref(),
         Utc::now(),
         &Local,
     )?)
@@ -165,6 +167,13 @@ pub fn update_running_category(
     category: AllgemeinesCategory,
 ) -> CommandResult<()> {
     Ok(timer::update_running_category(&db.lock(), category)?)
+}
+
+/// Picks the Axapta project of the running timer; `None` = automatic.
+#[tauri::command]
+#[specta::specta]
+pub fn update_running_project(db: State<'_, Db>, project_id: Option<String>) -> CommandResult<()> {
+    Ok(timer::update_running_project(&db.lock(), project_id.as_deref())?)
 }
 
 /// Back-dates the running timer.

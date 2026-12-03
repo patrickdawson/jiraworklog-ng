@@ -11,7 +11,8 @@ use crate::error::{Error, Result};
 use crate::time::now_iso;
 
 const ENTRY_COLUMNS: &str =
-    "id, description, started_at, ended_at, submitted_at, jira_issue_key, is_allgemeines, category";
+    "id, description, started_at, ended_at, submitted_at, jira_issue_key, is_allgemeines, category,
+     project_id";
 
 fn entry_from_row(r: &Row) -> rusqlite::Result<TimeEntry> {
     Ok(TimeEntry {
@@ -26,6 +27,7 @@ fn entry_from_row(r: &Row) -> rusqlite::Result<TimeEntry> {
             .get::<_, Option<String>>(7)?
             .as_deref()
             .and_then(AllgemeinesCategory::parse),
+        project_id: r.get(8)?,
     })
 }
 

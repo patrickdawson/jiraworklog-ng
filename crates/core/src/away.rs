@@ -244,6 +244,7 @@ mod tests {
             "work",
             false,
             None,
+            None,
             at("2026-11-10T09:30:00.000Z"),
             &Berlin,
         )
@@ -286,6 +287,7 @@ mod tests {
             "work",
             true,
             Some(AllgemeinesCategory::Qa),
+            None,
             at("2026-11-10T08:00:00.000Z"),
             &Berlin,
         )

@@ -318,6 +318,7 @@ mod tests {
                 ended_at: Some(end.into()),
                 is_allgemeines: Some(allgemein),
                 category: allgemein.then_some(AllgemeinesCategory::Qa),
+                project_id: None,
             },
         )
         .unwrap();
