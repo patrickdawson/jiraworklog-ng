@@ -7,6 +7,8 @@ Die Versionen folgen [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-03
+
 ### Hinzugefügt
 - Axapta-Projekte: In den Einstellungen legst du die Projekte an, auf die du in Axapta buchst, mit einem Namen deiner Wahl. Jedem Projekt lassen sich Jira-Keys zuordnen; ein Eintrag mit einem Issue dieses Keys gehört dann dazu, alles andere zum Standardprojekt. Gibt es mehr als ein Projekt, kannst du es am Eintrag auch von Hand wählen. Der Axapta-Bericht zeigt die Zeiten je Projekt und darunter je Kategorie.
 
