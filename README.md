@@ -15,8 +15,8 @@ Eine lokale App zum Erfassen von Arbeitszeiten und direkten Buchen als Worklogs 
 - **Beschreibungsformat** `Merksatz  ISSUE-123  Worklogtext` — Jira-Issue-Key wird automatisch aus der Beschreibung extrahiert
 - **Vorschläge im Timer-Feld** — Beim Fokus zeigt das Feld die zuletzt genutzten Einträge der letzten 30 Tage, standardmäßig 15 (in den Einstellungen 1 bis 50) (mit Issue-Key bzw. Kategorie, Anzahl und Gesamtzeit). Tippen filtert, Pfeiltasten wählen, Enter startet den Timer.
 - **Startzeit des laufenden Timers korrigieren** — Zu spät auf Start gedrückt? Die Startzeit lässt sich direkt nachträglich vorverlegen. Ein Klick auf „Gestartet“ zeigt zuerst die Uhrzeit, daneben das Datum.
-- **Manuelle Einträge** — Zeiteinträge mit Start- und Endzeit manuell anlegen oder nachträglich bearbeiten. Das Feld „Beschreibung“ im Dialog zeigt dieselben Vorschläge wie das Timer-Feld. Ein Vorschlag übernimmt Beschreibung, Allgemein-Haken und Kategorie; gespeichert wird erst mit „Speichern“.
-- **Gruppen bearbeiten** — Einträge mit gleicher Beschreibung am selben Tag bilden eine Gruppe. „Gruppe bearbeiten“ ändert Beschreibung, Allgemein-Haken und Kategorie aller Einträge der Gruppe auf einmal (auch mit Vorschlägen). Die Zeiten bleiben gleich. Passt die neue Beschreibung zu einer anderen Gruppe des Tages, werden beide zu einer Gruppe.
+- **Manuelle Einträge** — Zeiteinträge mit Start- und Endzeit manuell anlegen oder nachträglich bearbeiten. Das Feld „Beschreibung“ im Dialog zeigt dieselben Vorschläge wie das Timer-Feld. Ein Vorschlag übernimmt Beschreibung, Allgemein-Haken, Kategorie und Projekt; gespeichert wird erst mit „Speichern“.
+- **Gruppen bearbeiten** — Einträge mit gleicher Beschreibung am selben Tag bilden eine Gruppe. „Gruppe bearbeiten“ ändert Beschreibung, Allgemein-Haken, Kategorie und Projekt aller Einträge der Gruppe auf einmal (auch mit Vorschlägen). Die Zeiten bleiben gleich. Passt die neue Beschreibung zu einer anderen Gruppe des Tages, werden beide zu einer Gruppe.
 - **Einträge wiederholen** — Laufenden Timer mit gleicher Beschreibung eines bestehenden Eintrags neu starten
 - **Verlauf im Zeitfenster** — Die Liste zeigt standardmäßig die letzten 30 Tage. „Weitere 90 Tage laden“ (`?days=120`) oder „Alles anzeigen“ (`?days=all`) erweitern das Fenster. Saldo und Buchungszähler gelten trotzdem immer für alle Tage.
 
@@ -62,6 +62,12 @@ Eine lokale App zum Erfassen von Arbeitszeiten und direkten Buchen als Worklogs 
 - **Zählt nicht als offen** — Allgemeines-Einträge erscheinen nicht als ungebuchte Einträge
 - **Axapta-Bericht als PDF** — Siehe [Auswertung](#auswertung). Damit wird die Zeit von Hand in einem externen Tool gebucht.
 
+### Axapta-Projekte
+- **Eigene Projektliste** — In den Einstellungen legst du die Projekte an, auf die du in Axapta buchst, unter einem Namen deiner Wahl (z. B. „tXp IV“). Die Axapta-Nummern stehen nicht im Tool. Das erste Projekt ist das Standardprojekt; anfangs gibt es nur „Standard“.
+- **Zuordnung per Jira-Key** — Jedem Projekt lassen sich Jira-Projekt-Keys zuordnen (z. B. `TXR`). Ein Eintrag mit einem Issue dieses Keys gehört dann zu diesem Projekt, auch ein Allgemein-Eintrag. Alles andere gehört zum Standardprojekt.
+- **Von Hand wählen** — Gibt es mehr als ein Projekt, zeigen Timer, manuelle Anlage, Bearbeiten- und Gruppen-Dialog ein Feld „Projekt“. „Automatisch“ nennt das zugeordnete Projekt; eine Auswahl übersteuert es. Die Liste in „Buchen“ zeigt das Projekt neben Issue-Key bzw. Kategorie.
+- **Im Axapta-Bericht** — Die Zeiten stehen je Projekt, darunter je Kategorie.
+
 ### Auswertung
 - **Zeit pro Ticket** — Balken pro Ticket und pro Allgemeines-Kategorie, in getrennten Abschnitten. Je Abschnitt bis zu 12 Balken, der Rest lässt sich aufklappen. Ein Klick auf einen Balken zeigt seine Einträge, je 20 auf einmal mit „Weitere laden“.
 - **Tagesbalkendiagramm** — Gearbeitete Zeit pro Tag der letzten 14 Tage als SVG-Balkendiagramm
@@ -72,7 +78,7 @@ Eine lokale App zum Erfassen von Arbeitszeiten und direkten Buchen als Worklogs 
 - **Quote konkrete Issues** — Anteil der Zeit auf echten Jira-Issues (statt Allgemeines), mit Zielwert in % und Diagramm pro Tag
 - **Wochenstatus** — Verbleibende Zeit bis das Wochensoll erreicht ist. Abwesende Tage senken das Wochensoll.
 - **Stundenzettel als PDF** — Alle Einträge des gewählten Zeitraums als PDF herunterladen
-- **Axapta-Bericht als PDF** — Zeit pro Allgemeines-Kategorie für einen Monat, aufgeteilt in Blöcke von max. 24 h, mit Prüftabelle pro Tag. Zeit auf konkreten Issues zählt als `Implementierung`.
+- **Axapta-Bericht als PDF** — Zeit pro [Axapta-Projekt](#axapta-projekte) und Kategorie für einen Monat, aufgeteilt in Blöcke von max. 24 h, mit Prüftabelle pro Tag und Projekt. Zeit auf konkreten Issues zählt als `Implementierung`.
 
 ### Pausen & Automatik
 - **Automatische Pausenabzüge** — Konfigurierbare Pausenfenster (z. B. 12:00–13:00) werden automatisch von der Zeitberechnung abgezogen
@@ -97,6 +103,7 @@ Eine lokale App zum Erfassen von Arbeitszeiten und direkten Buchen als Worklogs 
 - Tagesziel (für den KPI-Countdown)
 - Mehrere Pausenfenster konfigurierbar
 - Jira-URL, Atlassian-E-Mail, API-Token, Projekt-Keys, Buchungsmodus, „Verbindung testen“
+- Axapta-Projekte: Name, zugeordnete Jira-Keys, Standardprojekt
 - Sprint-Ankerdatum, Sprint-Länge und Ziel für die Quote konkreter Issues
 - Saldo-Korridor für den Saldo-Verlauf: Mitte und Spanne ± in ganzen Stunden (Standard 100 ± 40)
 - Darstellung: Farbschema (System, Hell oder Dunkel) und Anzahl der Vorschläge im Beschreibungsfeld (Standard 15, höchstens 50)
