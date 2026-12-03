@@ -7,6 +7,18 @@ Die Versionen folgen [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-03
+
+### Hinzugefügt
+- Abwesenheiten: Urlaub, Krankheit und Feiertage, mit Von und Bis auch über mehrere Tage. Du trägst sie im Kalender ein: Ein Klick auf einen Tageskopf öffnet einen Dialog mit Von und Bis an diesem Tag; ein Klick auf einen abwesenden Tag öffnet die Abwesenheit zum Ändern oder Löschen. Abwesende Tage sind grün hinterlegt. Die Seite „Abwesenheiten“ ist die Übersicht, mit „Neue Abwesenheit“. Abwesende Tage zählen nicht in „Ø Arbeitszeit / Woche“ und senken das Wochensoll unter „Diese Woche“.
+
+### Geändert
+- Auswertung: „Ø Arbeitszeit / Woche“ rechnet eine Woche als 5 Arbeitstage statt 7 Kalendertage. So fällt eine Woche Urlaub ganz heraus. Arbeit am Wochenende erhöht den Wert.
+
+### Behoben
+- Auswertung: „Ø Arbeitszeit / Woche“ zählt nur noch Tage bis heute und ab dem ersten Eintrag. Vorher drückten die restlichen Tage des Monats oder Sprints den Wert, und unter „Alle“ lag er fast bei 0, weil der Zeitraum im Jahr 2000 begann.
+- Dunkles Design: Das Kalender-Symbol in Datumsfeldern ist jetzt hell und gut sichtbar. Auch Scrollleisten und Auswahllisten folgen dem Design.
+
 ## [0.9.0] - 2026-11-12
 
 ### Geändert
