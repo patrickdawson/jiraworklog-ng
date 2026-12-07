@@ -3,5 +3,18 @@
   "extends": [
     "config:recommended"
   ],
-  "minimumReleaseAge": "3 days"
+  "minimumReleaseAge": "3 days",
+  "packageRules": [
+    {
+      "description": "The specta crates pin each other exactly, so they only build when updated together.",
+      "matchManagers": ["cargo"],
+      "matchPackageNames": ["specta", "specta-typescript", "tauri-specta"],
+      "groupName": "specta"
+    },
+    {
+      "description": "typescript-eslint only supports typescript <6.1.0. Lift this once it supports 7.",
+      "matchPackageNames": ["typescript"],
+      "allowedVersions": "<7"
+    }
+  ]
 }
