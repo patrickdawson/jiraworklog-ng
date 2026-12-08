@@ -65,7 +65,7 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             commands::export_category_pdf,
         ])
         .events(collect_events![
-            events::TimerStopped,
+            events::TimerChanged,
             events::AwayEnded,
             events::Navigate
         ])

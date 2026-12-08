@@ -95,7 +95,7 @@ export const commands = {
 export const events = {
 	awayEnded: makeEvent<AwayEnded, AwayEnded>("away-ended"),
 	navigate: makeEvent<Navigate, Navigate>("navigate"),
-	timerStopped: makeEvent<TimerStopped, TimerStopped>("timer-stopped"),
+	timerChanged: makeEvent<TimerChanged, TimerChanged>("timer-changed"),
 };
 
 /* Types */
@@ -841,8 +841,8 @@ export type SubmitResult_Serialize = {
 /**  UI theme: follow the OS or force one. */
 export type ThemeMode = "system" | "light" | "dark";
 
-/**  The timer was stopped outside the UI (tray); the UI reloads. */
-export type TimerStopped = null;
+/**  The timer was started or stopped outside the UI (tray); the UI reloads. */
+export type TimerChanged = null;
 
 /* Tauri Specta runtime */
 async function typedError<T, E>(result: Promise<T>): Promise<{ status: "ok"; data: T } | { status: "error"; error: E }> {

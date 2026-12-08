@@ -6,7 +6,7 @@ import { reloadAll } from "@/lib/query";
 import { listenForMenuShortcuts } from "@/lib/shortcuts";
 
 /**
- * Bridges shell events into the UI: reloads the data when the timer is stopped
+ * Bridges shell events into the UI: reloads the data when the timer is changed
  * from the tray, opens the routes picked in the app menu, and sends external
  * links to the default browser instead of navigating the app window away.
  * It also catches the app menu's keyboard shortcuts.
@@ -15,7 +15,7 @@ export function DesktopBridge() {
   const navigate = useNavigate();
 
   useEffect(() => {
-    const offTimer = desktop.onTimerStopped(() => {
+    const offTimer = desktop.onTimerChanged(() => {
       reloadAll();
     });
     const offNavigate = desktop.onNavigate((path) => {
