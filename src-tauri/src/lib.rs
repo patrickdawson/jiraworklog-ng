@@ -74,7 +74,12 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
 /// The log file sits next to the database. Not `main.log`: that is the
 /// Electron app's, in the same folder.
 fn log_plugin() -> tauri::plugin::TauriPlugin<tauri::Wry> {
-    tauri_plugin_log::Builder::new()
+    let builder = tauri_plugin_log::Builder::new();
+    // E2E runs keep every rotated file, so the CI artifact still holds the
+    // start of the run.
+    #[cfg(feature = "e2e")]
+    let builder = builder.rotation_strategy(tauri_plugin_log::RotationStrategy::KeepAll);
+    builder
         .level(log::LevelFilter::Info)
         .timezone_strategy(tauri_plugin_log::TimezoneStrategy::UseLocal)
         .targets([

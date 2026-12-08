@@ -119,7 +119,19 @@ function openDb(): Database.Database {
   return sqlite;
 }
 
+/**
+ * The app creates the DB on start. On CI the first spec has found it missing
+ * right after its session opened, so give it a moment before failing.
+ */
+async function waitForDb(timeoutMs = 15_000): Promise<void> {
+  const deadline = Date.now() + timeoutMs;
+  while (!existsSync(TEST_DB_PATH) && Date.now() < deadline) {
+    await new Promise((r) => setTimeout(r, 200));
+  }
+}
+
 async function withDb<T>(fn: (db: Database.Database) => T): Promise<T> {
+  await waitForDb();
   let lastErr: unknown = null;
   for (let attempt = 0; attempt < 5; attempt++) {
     const db = openDb();
