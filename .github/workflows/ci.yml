@@ -133,6 +133,8 @@ jobs:
         run: gh release download v0.8.0 --pattern 'JiraWorklog-0.8.0-setup.exe' --dir old
       - name: Run the scenario
         # A hang fails the step, so the data is still collected below.
+        # run-detached.ps1 runs the test in its own console and kills it after
+        # 12 minutes itself; this timeout is only the fallback.
         timeout-minutes: 15
         shell: pwsh
         env:
@@ -143,17 +145,18 @@ jobs:
             NewInstaller = (Get-ChildItem installer -Filter *-setup.exe | Select-Object -First 1).FullName
           }
           if (Test-Path old) { $params.OldInstaller = (Get-ChildItem old -Filter *.exe).FullName }
-          ./scripts/installer-test/installer-test.ps1 @params
+          ./scripts/installer-test/run-detached.ps1 @params
       - name: Collect the app data
         if: failure() || cancelled()
         shell: pwsh
         # Test database, upgrade.log, the app log (tauri-main.log) and the
-        # script's process heartbeat. Copy the app data first: into an
+        # script's process heartbeat and output. Copy the app data first: into an
         # existing folder it would land in installer-test-data\jiraworklog-ng.
         run: |
           Copy-Item "$env:APPDATA\jiraworklog-ng" installer-test-data -Recurse -ErrorAction SilentlyContinue
           New-Item -ItemType Directory -Force installer-test-data | Out-Null
           Copy-Item "$env:RUNNER_TEMP\heartbeat.log" installer-test-data -ErrorAction SilentlyContinue
+          Copy-Item "$env:RUNNER_TEMP\scenario.*.log" installer-test-data -ErrorAction SilentlyContinue
       - uses: actions/upload-artifact@v7
         if: failure() || cancelled()
         with:

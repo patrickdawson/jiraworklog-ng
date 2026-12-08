@@ -75,7 +75,7 @@ e2e/                    WebdriverIO + tauri-driver suite, own package.json (mile
   specs/*.e2e.ts        the 15 ported specs
   support/              locators/assertions (page.ts), DB seeding (db.ts), Jira mock, driver lookup
 scripts/sandbox/        Windows Sandbox config + read-only check script for the installer test
-scripts/installer-test/ CI installer test: scenarios (installer-test.ps1), DB seed/state (db.mjs)
+scripts/installer-test/ CI installer test: scenarios (installer-test.ps1), own console + watchdog (run-detached.ps1), DB seed/state (db.mjs)
 scripts/*.mjs           real-db-copy, db-sample (seed), db-bench, gen-icons (plain Node)
 drizzle/                migration SQL + journal, embedded by crates/core/src/migrations.rs
 assets/                 tray icons (include_bytes! in src-tauri/src/tray.rs), icon.png
@@ -845,6 +845,8 @@ Measured with `npm run tauri:build` at each step (profile set through
 `.github/workflows/ci.yml` builds the installer (job `installer-build`) and
 runs `scripts/installer-test/installer-test.ps1` once per scenario, each on a
 fresh GitHub runner (job `installer-test`). A release needs it to pass.
+`run-detached.ps1` starts it in its own console, off the runner's, echoes
+its output and kills its process tree after 12 minutes.
 
 | Scenario | Covers (manual steps below) |
 |---|---|
