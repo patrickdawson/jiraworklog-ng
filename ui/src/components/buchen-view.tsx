@@ -493,25 +493,22 @@ function TimerCard({
   const [pending, setPending] = useState(false);
   const [editStart, setEditStart] = useState(false);
   const [startDraft, setStartDraft] = useState("");
-  const lastSyncedRef = useRef(running?.id ?? null);
+  const lastSyncedRef = useRef(runningSyncKey(running));
 
-  // When the running entry changes (start/stop), reset the local draft.
+  // When the running entry changes (start/stop, or a change from outside this
+  // card such as the command palette), reset the local draft. Typing here does
+  // not trip it: the stored description only changes on commit.
   useEffect(() => {
-    if (running?.id !== lastSyncedRef.current) {
+    const key = runningSyncKey(running);
+    if (key !== lastSyncedRef.current) {
       setDraft(running?.description ?? "");
       setAllgemeines(running?.isAllgemeines ?? false);
       setCategory(running?.category ?? DEFAULT_CATEGORY);
       setProjectId(running?.projectId ?? null);
       setEditStart(false);
-      lastSyncedRef.current = running?.id ?? null;
+      lastSyncedRef.current = key;
     }
-  }, [
-    running?.id,
-    running?.description,
-    running?.isAllgemeines,
-    running?.category,
-    running?.projectId,
-  ]);
+  }, [running]);
 
   async function onStart() {
     if (pending) return;
@@ -772,6 +769,13 @@ function TimerCard({
       </div>
     </Card>
   );
+}
+
+/** The running entry's fields the timer card mirrors; changes reset its draft. */
+function runningSyncKey(running: BuchenData["running"]): string {
+  if (!running) return "";
+  const { id, description, isAllgemeines, category, projectId } = running;
+  return JSON.stringify([id, description, isAllgemeines, category, projectId]);
 }
 
 const startInputStyle = {
