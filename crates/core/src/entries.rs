@@ -492,17 +492,22 @@ pub fn group_color_key(
     }
 }
 
-/// The "Zeit pro Ticket" bucket of an entry; stable across requests.
-pub fn group_total_id(e: &EntryView) -> String {
-    group_color_key(e.is_allgemeines, e.category, e.issue_key.as_deref())
-        .unwrap_or_else(|| "none".into())
+/// The "Zeit pro Ticket" bucket of an entry in its Axapta project (see
+/// [`resolve_project`]); stable across requests.
+pub fn group_total_id(e: &EntryView, project_id: &str) -> String {
+    let group = group_color_key(e.is_allgemeines, e.category, e.issue_key.as_deref())
+        .unwrap_or_else(|| "none".into());
+    format!("{group}@{project_id}")
 }
 
-/// Worked time of one ticket (concrete) or category (Allgemeines).
+/// Worked time of one ticket (concrete) or category (Allgemeines) in one
+/// Axapta project.
 #[derive(Debug, Clone, PartialEq, Serialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct GroupTotal {
     pub id: String,
+    pub project_id: String,
+    pub project_name: String,
     /// Group color key; `None` for concrete entries without an issue key.
     pub key: Option<String>,
     /// The ticket of a concrete group.
@@ -514,15 +519,21 @@ pub struct GroupTotal {
     pub seconds: f64,
 }
 
-/// Worked time per ticket or category, largest first (stable for ties).
-/// Concrete entries without an issue key share one bucket.
-pub fn seconds_by_group(entries: &[EntryView]) -> Vec<GroupTotal> {
+/// Worked time per project and ticket or category: projects in the order of
+/// `projects`, within one largest first (stable for ties). Concrete entries
+/// without an issue key share one bucket per project.
+pub fn seconds_by_group(
+    entries: &[(EntryView, &AxaptaProject)],
+    projects: &[AxaptaProject],
+) -> Vec<GroupTotal> {
     let mut totals: Vec<GroupTotal> = Vec::new();
     let mut index: HashMap<String, usize> = HashMap::new();
-    for e in entries.iter().filter(|e| e.effective_seconds > 0.0) {
-        let id = group_total_id(e);
+    for (e, project) in entries.iter().filter(|(e, _)| e.effective_seconds > 0.0) {
+        let id = group_total_id(e, &project.id);
         let i = *index.entry(id.clone()).or_insert_with(|| {
             totals.push(GroupTotal {
+                project_id: project.id.clone(),
+                project_name: project.name.clone(),
                 key: group_color_key(e.is_allgemeines, e.category, e.issue_key.as_deref()),
                 issue_key: if e.is_allgemeines {
                     None
@@ -544,7 +555,12 @@ pub fn seconds_by_group(entries: &[EntryView]) -> Vec<GroupTotal> {
         });
         totals[i].seconds += e.effective_seconds;
     }
-    totals.sort_by(|a, b| b.seconds.total_cmp(&a.seconds));
+    let rank = |id: &str| projects.iter().position(|p| p.id == id);
+    totals.sort_by(|a, b| {
+        rank(&a.project_id)
+            .cmp(&rank(&b.project_id))
+            .then(b.seconds.total_cmp(&a.seconds))
+    });
     totals
 }
 
@@ -786,43 +802,70 @@ mod tests {
     }
 
     #[test]
-    fn group_totals_bucket_by_ticket_and_category() {
-        let mut views: Vec<EntryView> = [
-            (1, "Fix TXR-1 a", "08:00", "09:00"),
-            (2, "TXR-1 b", "09:00", "09:30"),
-            (3, "no key", "10:00", "12:00"),
-            (4, "Meeting", "12:00", "12:30"),
-            (5, "zero", "13:00", "13:00"),
+    fn group_totals_bucket_by_project_then_ticket_and_category() {
+        let projects = vec![
+            AxaptaProject {
+                id: "std".into(),
+                name: "Standard".into(),
+                jira_keys: vec![],
+            },
+            AxaptaProject {
+                id: "p2".into(),
+                name: "Zwei".into(),
+                jira_keys: vec![],
+            },
+        ];
+        let (std, p2) = (&projects[0], &projects[1]);
+        let mut views: Vec<(EntryView, &AxaptaProject)> = [
+            (1, "Fix TXR-1 a", "08:00", "09:00", std),
+            (2, "TXR-1 b", "09:00", "09:30", std),
+            (3, "no key", "10:00", "12:00", std),
+            (4, "Meeting", "12:00", "12:30", std),
+            (5, "zero", "13:00", "13:00", std),
+            // The same ticket in another project is its own bar.
+            (6, "TXR-1 c", "14:00", "14:15", p2),
         ]
         .iter()
-        .map(|(id, desc, from, to)| {
+        .map(|(id, desc, from, to, project)| {
             let e = entry(
                 *id,
                 desc,
                 &format!("2026-11-10T{from}:00.000Z"),
                 Some(&format!("2026-11-10T{to}:00.000Z")),
             );
-            to_entry_view(&e, &cfg(), &Berlin)
+            (to_entry_view(&e, &cfg(), &Berlin), *project)
         })
         .collect();
-        views[3].is_allgemeines = true;
-        views[3].category = Some(AllgemeinesCategory::Qa);
+        views[3].0.is_allgemeines = true;
+        views[3].0.category = Some(AllgemeinesCategory::Qa);
+        // Listed first, but the second project sorts after the first.
+        views.rotate_right(1);
 
-        let totals = seconds_by_group(&views);
-        let got: Vec<(&str, Option<&str>, &str, f64)> = totals
+        let totals = seconds_by_group(&views, &projects);
+        let got: Vec<(&str, Option<&str>, &str, &str, f64)> = totals
             .iter()
-            .map(|t| (t.id.as_str(), t.key.as_deref(), t.label.as_str(), t.seconds))
+            .map(|t| {
+                (
+                    t.id.as_str(),
+                    t.key.as_deref(),
+                    t.label.as_str(),
+                    t.project_name.as_str(),
+                    t.seconds,
+                )
+            })
             .collect();
         assert_eq!(
             got,
             [
-                ("none", None, "kein Issue-Key", 7200.0),
-                ("issue:TXR-1", Some("issue:TXR-1"), "TXR-1", 5400.0),
-                ("cat:QA", Some("cat:QA"), "Allgemein · QA", 1800.0),
+                ("none@std", None, "kein Issue-Key", "Standard", 7200.0),
+                ("issue:TXR-1@std", Some("issue:TXR-1"), "TXR-1", "Standard", 5400.0),
+                ("cat:QA@std", Some("cat:QA"), "Allgemein · QA", "Standard", 1800.0),
+                ("issue:TXR-1@p2", Some("issue:TXR-1"), "TXR-1", "Zwei", 900.0),
             ]
         );
         assert_eq!(totals[1].issue_key.as_deref(), Some("TXR-1"));
         assert_eq!(totals[2].issue_key, None);
+        assert_eq!(totals[3].project_id, "p2");
     }
 
     #[test]

@@ -400,7 +400,10 @@ export function HilfePage() {
             <li>
               <b>Zeit pro Ticket</b> — Balken pro Ticket und Kategorie, mit
               Anteil an der Gesamtzeit. Tickets und Allgemeines stehen in
-              getrennten Abschnitten. Jeder Abschnitt zeigt bis zu 12 Balken,
+              getrennten Abschnitten. Gibt es mehr als ein Axapta-Projekt, steht
+              je Projekt ein Block mit seiner Summe, darin Tickets und
+              Allgemeines. Ein Ticket mit Einträgen in zwei Projekten hat in
+              jedem einen Balken. Jeder Abschnitt zeigt bis zu 12 Balken,
               den Rest fasst <Ui>Rest</Ui> zusammen. Ein Klick auf <Ui>Rest</Ui>{" "}
               zeigt alle Balken. Ein Klick auf einen Balken zeigt seine
               Einträge, je 20 auf einmal. <Ui>Weitere laden</Ui> zeigt die

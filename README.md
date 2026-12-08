@@ -69,7 +69,7 @@ Eine lokale App zum Erfassen von Arbeitszeiten und direkten Buchen als Worklogs 
 - **Im Axapta-Bericht** — Die Zeiten stehen je Projekt, darunter je Kategorie.
 
 ### Auswertung
-- **Zeit pro Ticket** — Balken pro Ticket und pro Allgemeines-Kategorie, in getrennten Abschnitten. Je Abschnitt bis zu 12 Balken, der Rest lässt sich aufklappen. Ein Klick auf einen Balken zeigt seine Einträge, je 20 auf einmal mit „Weitere laden“.
+- **Zeit pro Ticket** — Balken pro Ticket und pro Allgemeines-Kategorie, in getrennten Abschnitten. Mit mehr als einem Axapta-Projekt steht oben je Projekt ein Block mit eigener Summe, darin Tickets und Allgemeines; ein Ticket mit Einträgen in zwei Projekten hat in jedem einen Balken. Je Abschnitt bis zu 12 Balken, der Rest lässt sich aufklappen. Ein Klick auf einen Balken zeigt seine Einträge, je 20 auf einmal mit „Weitere laden“.
 - **Tagesbalkendiagramm** — Gearbeitete Zeit pro Tag der letzten 14 Tage als SVG-Balkendiagramm
 - **Saldo-Verlauf** — Überstundensaldo am Ende jedes Tages im Zeitraum als Liniendiagramm. Die Werte sind absolut, der letzte Punkt entspricht der KPI. Ein grünes Band zeigt den erlaubten Saldo-Korridor (Standard 100 ± 40 h, in den Einstellungen änderbar). Die y-Achse zeigt diesen Korridor und wird nur größer, wenn der Saldo ihn verlässt. Außerhalb ist die Linie rot. Ein Tag ohne Buchung lässt den Saldo unverändert.
 - **Zeitraum-Filter** — Woche, Sprint, Monat, YTD oder alle Daten, mit Vor/Zurück-Navigation

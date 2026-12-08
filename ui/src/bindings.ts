@@ -490,12 +490,20 @@ export type GroupEntry = {
 	description: string,
 };
 
-/**  Worked time of one ticket (concrete) or category (Allgemeines). */
+/**
+ *  Worked time of one ticket (concrete) or category (Allgemeines) in one
+ *  Axapta project.
+ */
 export type GroupTotal = GroupTotal_Serialize | GroupTotal_Deserialize;
 
-/**  Worked time of one ticket (concrete) or category (Allgemeines). */
+/**
+ *  Worked time of one ticket (concrete) or category (Allgemeines) in one
+ *  Axapta project.
+ */
 export type GroupTotal_Deserialize = {
 	id: string,
+	projectId: string,
+	projectName: string,
 	/**  Group color key; `None` for concrete entries without an issue key. */
 	key?: string | null,
 	/**  The ticket of a concrete group. */
@@ -505,9 +513,14 @@ export type GroupTotal_Deserialize = {
 	seconds: number,
 };
 
-/**  Worked time of one ticket (concrete) or category (Allgemeines). */
+/**
+ *  Worked time of one ticket (concrete) or category (Allgemeines) in one
+ *  Axapta project.
+ */
 export type GroupTotal_Serialize = {
 	id: string,
+	projectId: string,
+	projectName: string,
 	/**  Group color key; `None` for concrete entries without an issue key. */
 	key: string | null,
 	/**  The ticket of a concrete group. */

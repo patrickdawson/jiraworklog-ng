@@ -10,8 +10,8 @@ use specta::Type;
 use crate::absences;
 use crate::days::{day_key, is_weekend_key, parse_iso};
 use crate::entries::{
-    group_total_id, overtime_balance_minutes, overtime_balance_series, seconds_by_day,
-    seconds_by_group, to_entry_view, AnalysisConfig, BalancePoint, GroupTotal,
+    group_total_id, overtime_balance_minutes, overtime_balance_series, resolve_project,
+    seconds_by_day, seconds_by_group, to_entry_view, AnalysisConfig, BalancePoint, GroupTotal,
 };
 use crate::error::{Error, Result};
 use crate::report_range::{self, RangeKind, ResolvedRange, SprintConfig};
@@ -162,8 +162,9 @@ pub fn load<Tz: TimeZone>(
     let group_totals = seconds_by_group(
         &store::entries_between(conn, &range.from, &range.to)?
             .iter()
-            .map(|e| to_entry_view(e, &cfg, tz))
+            .map(|e| (to_entry_view(e, &cfg, tz), resolve_project(e, &s)))
             .collect::<Vec<_>>(),
+        &s.axapta_projects,
     );
 
     let balance = overtime_balance_series(
@@ -268,7 +269,8 @@ pub fn group_entries<Tz: TimeZone>(
     {
         return Err(Error::Validation("Ungültige Anfrage.".into()));
     }
-    let cfg = analysis_config(&settings::get(conn)?.values);
+    let s = settings::get(conn)?.values;
+    let cfg = analysis_config(&s);
     let offset = input.offset as usize;
 
     // The group comes from the parsed description, so SQL cannot filter by
@@ -281,7 +283,9 @@ pub fn group_entries<Tz: TimeZone>(
         let Some(ended_at) = view.ended_at.clone() else {
             continue;
         };
-        if view.effective_seconds <= 0.0 || group_total_id(&view) != input.group_id {
+        if view.effective_seconds <= 0.0
+            || group_total_id(&view, &resolve_project(&row, &s).id) != input.group_id
+        {
             continue;
         }
         if total >= offset && entries.len() < GROUP_ENTRIES_PAGE {
@@ -387,7 +391,7 @@ mod tests {
                 .iter()
                 .map(|g| g.id.as_str())
                 .collect::<Vec<_>>(),
-            ["cat:QA", "issue:TXR-1"]
+            ["cat:QA@standard", "issue:TXR-1@standard"]
         );
     }
 
@@ -453,7 +457,7 @@ mod tests {
         let input = |offset| GroupEntriesInput {
             from_iso: "2026-11-01T00:00:00.000Z".into(),
             to_iso: "2026-11-30T00:00:00.000Z".into(),
-            group_id: "issue:TXR-1".into(),
+            group_id: "issue:TXR-1@standard".into(),
             offset,
         };
         let first = group_entries(&conn, &input(0), &Berlin).unwrap();
@@ -466,5 +470,60 @@ mod tests {
         let mut bad = input(0);
         bad.from_iso = "yesterday".into();
         assert!(group_entries(&conn, &bad, &Berlin).is_err());
+    }
+
+    #[test]
+    fn a_ticket_split_over_projects_has_a_bar_in_each() {
+        let conn = open_in_memory().unwrap();
+        seed(&conn);
+        let mut s = settings::get(&conn).unwrap().values;
+        s.axapta_projects.push(settings::AxaptaProject {
+            id: "p2".into(),
+            name: "Zwei".into(),
+            jira_keys: vec![],
+        });
+        settings::update(&conn, &s).unwrap();
+        timer::create_manual_entry(
+            &conn,
+            &EntryInput {
+                description: "TXR-1 elsewhere".into(),
+                started_at: Some("2026-11-11T07:00:00.000Z".into()),
+                ended_at: Some("2026-11-11T08:00:00.000Z".into()),
+                is_allgemeines: Some(false),
+                category: None,
+                project_id: Some("p2".into()),
+            },
+        )
+        .unwrap();
+
+        let now = parse_iso("2026-11-11T10:00:00.000Z").unwrap();
+        let d = load(&conn, RangeKind::Week, None, now, &Berlin).unwrap();
+        let got: Vec<(&str, &str, f64)> = d
+            .group_totals
+            .iter()
+            .map(|g| (g.id.as_str(), g.project_name.as_str(), g.seconds))
+            .collect();
+        assert_eq!(
+            got,
+            [
+                ("cat:QA@standard", "Standard", 9.0 * 3600.0),
+                ("issue:TXR-1@standard", "Standard", 6.0 * 3600.0),
+                ("issue:TXR-1@p2", "Zwei", 3600.0),
+            ]
+        );
+
+        let page = group_entries(
+            &conn,
+            &GroupEntriesInput {
+                from_iso: d.range.from.clone(),
+                to_iso: d.range.to.clone(),
+                group_id: "issue:TXR-1@p2".into(),
+                offset: 0,
+            },
+            &Berlin,
+        )
+        .unwrap();
+        assert_eq!(page.total, 1);
+        assert_eq!(page.entries[0].description, "TXR-1 elsewhere");
     }
 }

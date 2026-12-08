@@ -1,5 +1,5 @@
 // Port of tests/e2e/ticket-time.spec.ts.
-import { MOCK_JIRA_URL, resetDb, seedEntries } from "../support/db.ts";
+import { MOCK_JIRA_URL, resetDb, seedEntries, seedSettings } from "../support/db.ts";
 import { expect, page } from "../support/page.ts";
 
 /**
@@ -55,6 +55,47 @@ describe("ticket time", () => {
 
     await toggle.click();
     await expect(entries).toHaveCount(0);
+  });
+
+  it("ticket time — one block per Axapta project", async () => {
+    await seedSettings({
+      axaptaProjects: JSON.stringify([
+        { id: "standard", name: "Standard", jiraKeys: [] },
+        { id: "p2", name: "tXp IV", jiraKeys: ["DEMO"] },
+      ]),
+    });
+    await seedEntries([
+      { description: "Fix TEST-1 a", startedAt: at(1, 9), endedAt: at(1, 10) },
+      { description: "Fix DEMO-2", startedAt: at(1, 10), endedAt: at(1, 11) },
+      // Picked by hand: the same ticket gets a bar in the other project too.
+      { description: "Fix TEST-1 b", projectId: "p2", startedAt: at(2, 9), endedAt: at(2, 9, 30) },
+      {
+        description: "Meeting",
+        isAllgemeines: true,
+        category: "Projektorganisation",
+        startedAt: at(2, 10),
+        endedAt: at(2, 10, 30),
+      },
+    ]);
+
+    await page.goto(WEEK);
+    const blocks = page.getByTestId("project-block");
+    await expect(blocks).toHaveCount(2);
+    const standard = page.getByRole("region", { name: "Standard" });
+    const p2 = page.getByRole("region", { name: "tXp IV" });
+    await expect(blocks.first()).toHaveAttribute("aria-label", "Standard");
+    await expect(standard.getByRole("region", { name: "Tickets" }).getByTestId("group-bar")).toHaveText(/TEST-1/);
+    await expect(standard.getByRole("region", { name: "Allgemeines" }).getByTestId("group-bar")).toHaveCount(1);
+    await expect(p2.getByTestId("group-bar")).toHaveCount(2);
+    await expect(p2.getByRole("region", { name: "Allgemeines" })).toHaveCount(0);
+    // Shares stay relative to the whole range: 30 of 180 minutes.
+    await expect(
+      p2.getByTestId("group-bar").filter({ hasText: "TEST-1" }).getByTestId("group-bar-percent"),
+    ).toHaveText("17 %");
+
+    await p2.getByRole("button", { name: "Einträge zu TEST-1 anzeigen" }).click();
+    await expect(p2.getByTestId("group-entry")).toHaveCount(1);
+    await expect(p2.getByTestId("group-entry")).toContainText("Fix TEST-1 b");
   });
 
   it("ticket time — the Rest bar opens the remaining tickets", async () => {

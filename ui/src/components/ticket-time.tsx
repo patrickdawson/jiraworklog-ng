@@ -8,6 +8,7 @@ import {
 import type { GroupTotal } from "@/lib/entries";
 import { clockTime, dayKey, dayLabel, formatHm } from "@/lib/format";
 import { groupColorVars, type GroupColorMap } from "@/lib/group-color";
+import { useProjectSettings } from "@/lib/projects";
 
 /** Groups shown as their own bar; the rest is summed into one "Rest" bar. */
 const GROUP_BARS_MAX = 12;
@@ -29,8 +30,10 @@ type Range = { fromIso: string; toIso: string };
 
 /**
  * "Zeit pro Ticket": tickets and Allgemeines in two sections, so absences and
- * admin time do not push tickets out of the top bars. Shares are of the whole
- * range. A bar opens its entries; "Rest" opens the bars it sums up.
+ * admin time do not push tickets out of the top bars. With more than one
+ * Axapta project, each project gets a block with its own two sections, like
+ * the Axapta-Bericht. Shares are of the whole range. A bar opens its entries;
+ * "Rest" opens the bars it sums up.
  */
 export function TicketTime({
   data,
@@ -43,6 +46,7 @@ export function TicketTime({
   fromIso: string;
   toIso: string;
 }) {
+  const settings = useProjectSettings();
   if (data.length === 0) {
     return (
       <div
@@ -56,9 +60,59 @@ export function TicketTime({
 
   const total = sumSeconds(data);
   const range = { fromIso, toIso };
+  if ((settings?.axaptaProjects.length ?? 0) <= 1) {
+    return <Sections groups={data} total={total} colors={colors} range={range} />;
+  }
+
+  return (
+    <div className="space-y-5">
+      {projectBlocks(data).map((p) => (
+        <section
+          key={p.id}
+          data-testid="project-block"
+          aria-label={p.name}
+          className="space-y-3 border-t pt-4 first:border-t-0 first:pt-0"
+          style={{ borderColor: "var(--border)" }}
+        >
+          <div className="flex items-baseline justify-between text-[14px] font-semibold">
+            <span>{p.name}</span>
+            <span className="num tabular-nums" style={{ color: "var(--text-2)" }}>
+              {formatHm(Math.round(sumSeconds(p.groups) / 60))} ·{" "}
+              {formatShare(sumSeconds(p.groups), total)}
+            </span>
+          </div>
+          <Sections groups={p.groups} total={total} colors={colors} range={range} />
+        </section>
+      ))}
+    </div>
+  );
+}
+
+/** The groups per project; the backend already sorts them by project. */
+function projectBlocks(data: GroupTotal[]) {
+  const blocks: { id: string; name: string; groups: GroupTotal[] }[] = [];
+  for (const g of data) {
+    const last = blocks.at(-1);
+    if (last?.id === g.projectId) last.groups.push(g);
+    else blocks.push({ id: g.projectId, name: g.projectName, groups: [g] });
+  }
+  return blocks;
+}
+
+function Sections({
+  groups,
+  total,
+  colors,
+  range,
+}: {
+  groups: GroupTotal[];
+  total: number;
+  colors: GroupColorMap;
+  range: Range;
+}) {
   const sections = [
-    { title: "Tickets", groups: data.filter((g) => !g.isAllgemeines) },
-    { title: "Allgemeines", groups: data.filter((g) => g.isAllgemeines) },
+    { title: "Tickets", groups: groups.filter((g) => !g.isAllgemeines) },
+    { title: "Allgemeines", groups: groups.filter((g) => g.isAllgemeines) },
   ].filter((s) => s.groups.length > 0);
 
   return (
