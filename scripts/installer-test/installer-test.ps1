@@ -274,6 +274,11 @@ if ($Scenario -like "electron-*") {
   Check "Electron installer exit code 0" ($code -eq 0) "$code"
   WaitFor "Electron exe installed" 60 { Test-Path $electronExe }
   StopByPath $electronExe # in case the installer started it
+  # Electron attaches to its parent's console unless this is set, here the
+  # runner's. The new installer stops it through the Restart Manager, which
+  # stops console apps with a ctrl event to the whole console: the runner
+  # took it as a shutdown signal and cancelled the job.
+  $env:ELECTRON_NO_ATTACH_CONSOLE = "1"
   Start-Process -FilePath $electronExe | Out-Null
   WaitFor "Electron app created its database" 120 { $s = DbState; $s -and $s.ready }
   SeedDb
