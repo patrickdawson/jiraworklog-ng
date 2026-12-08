@@ -19,7 +19,7 @@
     "@wdio/spec-reporter": "10.2.0",
     "better-sqlite3": "^12.10.0",
     "expect": "^30.5.2",
-    "expect-webdriverio": "8.0.0",
+    "expect-webdriverio": "8.1.0",
     "typescript": "^5",
     "webdriverio": "10.2.0"
   }
