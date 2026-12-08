@@ -3,10 +3,12 @@ import { useEffect } from "react";
 import { HashRouter, Route, Routes } from "react-router";
 import { commands } from "@/bindings";
 import { AwayDialog } from "@/components/away-dialog";
+import { CommandPalette } from "@/components/command-palette/command-palette";
 import { ConfirmProvider } from "@/components/confirm-dialog";
 import { DesktopBridge } from "@/components/desktop-bridge";
 import { JiraUrlProvider } from "@/components/issue-key-link";
 import { Sidebar } from "@/components/sidebar";
+import { ToastProvider } from "@/components/toast";
 import { orThrow, queryClient } from "@/lib/query";
 import { AbwesenheitenPage } from "@/pages/abwesenheiten";
 import { AuswertungPage } from "@/pages/auswertung";
@@ -31,7 +33,9 @@ function Layout() {
 
   return (
     <ConfirmProvider>
+      <ToastProvider>
       <DesktopBridge />
+      <CommandPalette />
       <AwayDialog />
       <JiraUrlProvider jiraUrl={jiraUrl}>
         <div className="grid min-h-screen grid-cols-[232px_1fr]">
@@ -51,6 +55,7 @@ function Layout() {
           </div>
         </div>
       </JiraUrlProvider>
+      </ToastProvider>
     </ConfirmProvider>
   );
 }

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Link } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import { Badge, Card, EmptyState, KpiCard, PageHeader } from "@/components/ui";
 import {
   createManualEntry,
@@ -149,6 +149,32 @@ export function BuchenView({ data }: { data: BuchenData }) {
   }, [toast]);
 
   const hasAnyBookable = openBookableCount > 0;
+
+  // `?open=` asks for a dialog from outside the page (the command palette).
+  // It is a query rather than router state because the settings guard
+  // navigates to the bare link target. Handled while rendering, then removed
+  // from the URL, so going back or reloading does not open the dialog again.
+  const [params, setParams] = useSearchParams();
+  const openRequest = params.get("open");
+  const [handledRequest, setHandledRequest] = useState<string | null>(null);
+  if (openRequest !== handledRequest) {
+    setHandledRequest(openRequest);
+    if (openRequest === "manual") setManualOpen(true);
+    if (openRequest === "jira-all" && hasAnyBookable && config.jiraConfigured) {
+      setJiraScope({ kind: "all" });
+    }
+  }
+  useEffect(() => {
+    if (!openRequest) return;
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        next.delete("open");
+        return next;
+      },
+      { replace: true },
+    );
+  }, [openRequest, setParams]);
 
   return (
     <NowProvider active={running !== null}>
@@ -493,25 +519,22 @@ function TimerCard({
   const [pending, setPending] = useState(false);
   const [editStart, setEditStart] = useState(false);
   const [startDraft, setStartDraft] = useState("");
-  const lastSyncedRef = useRef(running?.id ?? null);
+  const lastSyncedRef = useRef(runningSyncKey(running));
 
-  // When the running entry changes (start/stop), reset the local draft.
+  // When the running entry changes (start/stop, or a change from outside this
+  // card such as the command palette), reset the local draft. Typing here does
+  // not trip it: the stored description only changes on commit.
   useEffect(() => {
-    if (running?.id !== lastSyncedRef.current) {
+    const key = runningSyncKey(running);
+    if (key !== lastSyncedRef.current) {
       setDraft(running?.description ?? "");
       setAllgemeines(running?.isAllgemeines ?? false);
       setCategory(running?.category ?? DEFAULT_CATEGORY);
       setProjectId(running?.projectId ?? null);
       setEditStart(false);
-      lastSyncedRef.current = running?.id ?? null;
+      lastSyncedRef.current = key;
     }
-  }, [
-    running?.id,
-    running?.description,
-    running?.isAllgemeines,
-    running?.category,
-    running?.projectId,
-  ]);
+  }, [running]);
 
   async function onStart() {
     if (pending) return;
@@ -772,6 +795,13 @@ function TimerCard({
       </div>
     </Card>
   );
+}
+
+/** The running entry's fields the timer card mirrors; changes reset its draft. */
+function runningSyncKey(running: BuchenData["running"]): string {
+  if (!running) return "";
+  const { id, description, isAllgemeines, category, projectId } = running;
+  return JSON.stringify([id, description, isAllgemeines, category, projectId]);
 }
 
 const startInputStyle = {

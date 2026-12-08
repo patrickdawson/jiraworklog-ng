@@ -7,7 +7,10 @@ Die Versionen folgen [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-08
+
 ### Hinzugefügt
+- Befehlspalette: Strg+P öffnet auf jeder Seite eine Liste der täglichen Aktionen, per Tastatur durchsuchbar. Damit stoppst du den Timer, setzt den letzten Eintrag fort, startest einen zuletzt verwendeten Eintrag neu oder startest mit dem getippten Text einen neuen Timer. Beim laufenden Eintrag änderst du Beschreibung, Allgemein, Kategorie und Projekt. „Eintrag anlegen“ und „Nach Jira buchen“ öffnen den Dialog auf der Seite Buchen. Eine kurze Meldung unten rechts bestätigt jede Aktion.
 - Tray: Unter „Zuletzt verwendet“ stehen die letzten zehn Einträge. Ein Klick startet den Eintrag neu, mit Kategorie und Projekt; ein laufender Timer wird dabei gestoppt. Der laufende Eintrag ist abgehakt.
 
 ## [0.11.1-beta.1] - 2026-12-08
