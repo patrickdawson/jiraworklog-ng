@@ -83,6 +83,7 @@ Eine lokale App zum Erfassen von Arbeitszeiten und direkten Buchen als Worklogs 
 ### Pausen & Automatik
 - **Automatische Pausenabzüge** — Konfigurierbare Pausenfenster (z. B. 12:00–13:00) werden automatisch von der Zeitberechnung abgezogen
 - **Auto-Pause ein/aus** — Pausenabzug kann global deaktiviert werden
+- **Befehlspalette (Strg+P)** — Öffnet auf jeder Seite eine durchsuchbare Liste der täglichen Aktionen: Timer stoppen, letzten Eintrag fortsetzen, einen zuletzt verwendeten Eintrag (auch per Issue-Key) neu starten oder mit dem getippten Text einen neuen Timer starten. Beim laufenden Eintrag ändert sie Beschreibung, Allgemein, Kategorie und Projekt. „Eintrag anlegen“ und „Nach Jira buchen“ öffnen den Dialog auf der Seite Buchen.
 - **Kurze Einträge verwerfen** — Timer-Einträge kürzer als 1 Minute werden automatisch verworfen (zu kurz für Jira)
 
 ### Desktop-App (Windows)
@@ -92,7 +93,7 @@ Eine lokale App zum Erfassen von Arbeitszeiten und direkten Buchen als Worklogs 
 - **Schließen = Minimieren** — Das Fenster geht in den Tray, der Timer läuft weiter
 - **Autostart** — Optional beim Windows-Anmelden starten, mit geöffnetem Fenster
 - **Nur eine Instanz** — Ein zweiter Start holt das vorhandene Fenster nach vorne
-- **Deutsches Menü** — Datei, Bearbeiten, Ansicht, Hilfe. Unter „Hilfe“: Anleitung (F1), Was ist neu, Datenordner öffnen, Über JiraWorklog. Tastenkürzel: Strg+W Fenster schließen, Strg+Q Beenden, Strg+Plus/Minus/0 Zoom, F11 Vollbild
+- **Deutsches Menü** — Datei, Bearbeiten, Ansicht, Hilfe. Unter „Hilfe“: Anleitung (F1), Was ist neu, Datenordner öffnen, Über JiraWorklog. Tastenkürzel: Strg+P Befehlspalette, Strg+W Fenster schließen, Strg+Q Beenden, Strg+Plus/Minus/0 Zoom, F11 Vollbild
 
 ### Hilfe in der App
 - **Anleitung** — Seite „Hilfe“ in der Seitenleiste mit Schritt-für-Schritt-Erklärungen

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Link } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import { Badge, Card, EmptyState, KpiCard, PageHeader } from "@/components/ui";
 import {
   createManualEntry,
@@ -149,6 +149,32 @@ export function BuchenView({ data }: { data: BuchenData }) {
   }, [toast]);
 
   const hasAnyBookable = openBookableCount > 0;
+
+  // `?open=` asks for a dialog from outside the page (the command palette).
+  // It is a query rather than router state because the settings guard
+  // navigates to the bare link target. Handled while rendering, then removed
+  // from the URL, so going back or reloading does not open the dialog again.
+  const [params, setParams] = useSearchParams();
+  const openRequest = params.get("open");
+  const [handledRequest, setHandledRequest] = useState<string | null>(null);
+  if (openRequest !== handledRequest) {
+    setHandledRequest(openRequest);
+    if (openRequest === "manual") setManualOpen(true);
+    if (openRequest === "jira-all" && hasAnyBookable && config.jiraConfigured) {
+      setJiraScope({ kind: "all" });
+    }
+  }
+  useEffect(() => {
+    if (!openRequest) return;
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        next.delete("open");
+        return next;
+      },
+      { replace: true },
+    );
+  }, [openRequest, setParams]);
 
   return (
     <NowProvider active={running !== null}>

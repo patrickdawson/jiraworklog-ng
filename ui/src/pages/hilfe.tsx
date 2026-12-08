@@ -10,6 +10,7 @@ const SECTIONS = [
   { id: "start", title: "Erste Schritte" },
   { id: "format", title: "Beschreibungsformat" },
   { id: "erfassen", title: "Zeit erfassen" },
+  { id: "befehlspalette", title: "Befehlspalette" },
   { id: "allgemeines", title: "Allgemeines" },
   { id: "axapta", title: "Axapta-Projekte" },
   { id: "jira", title: "Nach Jira buchen" },
@@ -176,6 +177,37 @@ export function HilfePage() {
           <Hint>
             Ein Timer unter 1 Minute wird verworfen. Er ist zu kurz für Jira.
           </Hint>
+        </Section>
+
+        <Section id="befehlspalette">
+          <P>
+            <Kbd>Strg</Kbd>+<Kbd>P</Kbd> öffnet auf jeder Seite die
+            Befehlspalette. Tippen filtert, die Pfeiltasten wählen,{" "}
+            <Kbd>Enter</Kbd> führt aus, <Kbd>Esc</Kbd> schließt sie wieder.
+          </P>
+          <List>
+            <li>
+              <b>Timer</b> — <Ui>Timer stoppen</Ui> und{" "}
+              <Ui>Letzten Eintrag fortsetzen</Ui>. Sobald du Text tippst,
+              startet <Ui>Timer starten: „…“</Ui> einen neuen Timer mit diesem
+              Text als Beschreibung.
+            </li>
+            <li>
+              <b>Zuletzt verwendet</b> — Die Vorschläge aus dem Timer-Feld,
+              durchsuchbar nach Beschreibung und Issue-Key. <Kbd>Enter</Kbd>{" "}
+              startet den Eintrag neu, mit Kategorie und Projekt.
+            </li>
+            <li>
+              <b>Laufender Eintrag</b> — Beschreibung, Allgemein, Kategorie
+              und Projekt ändern. Die Änderung öffnet einen zweiten Schritt in
+              der Palette; <Kbd>Esc</Kbd> führt zurück zur Liste.
+            </li>
+            <li>
+              <b>Buchen</b> — <Ui>Eintrag anlegen</Ui> und{" "}
+              <Ui>Nach Jira buchen</Ui> wechseln zur Seite <Ui>Buchen</Ui> und
+              öffnen dort den Dialog.
+            </li>
+          </List>
         </Section>
 
         <Section id="allgemeines">
@@ -523,7 +555,9 @@ export function HilfePage() {
               neu“ und den Datenordner mit Datenbank und Logs.
             </li>
             <li>
-              <b>Tastenkürzel</b> — <Kbd>Strg</Kbd>+<Kbd>W</Kbd> schließt das
+              <b>Tastenkürzel</b> — <Kbd>Strg</Kbd>+<Kbd>P</Kbd> öffnet die{" "}
+              <SectionLink id="befehlspalette">Befehlspalette</SectionLink>,{" "}
+              <Kbd>Strg</Kbd>+<Kbd>W</Kbd> schließt das
               Fenster in den Tray, <Kbd>Strg</Kbd>+<Kbd>Q</Kbd> beendet die App.{" "}
               <Kbd>Strg</Kbd>+<Kbd>+</Kbd>/<Kbd>-</Kbd>/<Kbd>0</Kbd> zoomt,{" "}
               <Kbd>F11</Kbd> schaltet Vollbild.
