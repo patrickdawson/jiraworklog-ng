@@ -19,9 +19,9 @@ function subscribe(listen: () => Promise<() => void>): Unsubscribe {
 }
 
 export const desktop = {
-  /** The timer was stopped from the tray. */
-  onTimerStopped(callback: () => void): Unsubscribe {
-    return subscribe(() => events.timerStopped.listen(() => callback()));
+  /** The timer was started or stopped from the tray. */
+  onTimerChanged(callback: () => void): Unsubscribe {
+    return subscribe(() => events.timerChanged.listen(() => callback()));
   },
 
   /** The user is back after a screen lock or sleep. */

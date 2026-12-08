@@ -12,7 +12,7 @@ use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent}
 use tauri::{AppHandle, Manager, Wry};
 use tauri_specta::Event;
 
-use crate::events::TimerStopped;
+use crate::events::TimerChanged;
 use crate::state::Db;
 use crate::window;
 
@@ -122,7 +122,7 @@ pub fn on_menu_event(app: &AppHandle, id: &str) -> bool {
             };
             match stopped {
                 Ok(_) => {
-                    let _ = TimerStopped.emit(app);
+                    let _ = TimerChanged.emit(app);
                 }
                 Err(e) => log::error!("tray stop failed: {e}"),
             }
