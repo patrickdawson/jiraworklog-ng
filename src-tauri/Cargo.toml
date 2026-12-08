@@ -20,7 +20,7 @@ tauri-build = { version = "2", features = [] }
 [dependencies]
 jwl-core = { path = "../crates/core" }
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
-rusqlite = "0.41"
+rusqlite = "0.43"
 serde.workspace = true
 specta.workspace = true
 tauri = { version = "2", features = ["tray-icon", "image-png"] }
