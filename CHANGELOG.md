@@ -7,6 +7,9 @@ Die Versionen folgen [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+### Hinzugefügt
+- Tray: Unter „Zuletzt verwendet“ stehen die letzten zehn Einträge. Ein Klick startet den Eintrag neu, mit Kategorie und Projekt; ein laufender Timer wird dabei gestoppt. Der laufende Eintrag ist abgehakt.
+
 ## [0.11.1-beta.1] - 2026-12-08
 
 ### Geändert

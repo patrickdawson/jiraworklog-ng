@@ -493,7 +493,9 @@ export function HilfePage() {
           <List>
             <li>
               <b>Tray</b> — Das Symbol unten rechts zeigt den laufenden Timer.
-              Rechtsklick: Timer stoppen, Fenster zeigen, Beenden.
+              Rechtsklick: Timer stoppen, Fenster zeigen, Beenden. Unter{" "}
+              <Ui>Zuletzt verwendet</Ui> stehen die letzten zehn Einträge; ein
+              Klick startet einen davon neu und stoppt den laufenden Timer.
             </li>
             <li>
               <b>Schließen</b> — Das Fenster geht nur in den Tray. Der Timer

@@ -54,6 +54,56 @@ describe("tray and app menu", () => {
     expect(idle.tooltip).toBe("JiraWorklog — kein laufender Timer");
   });
 
+  it("tray — starts a recent entry again", async () => {
+    await seedEntries([
+      {
+        description: "TEST-2 Older",
+        startedAt: minutesAgo(180).toISOString(),
+        endedAt: minutesAgo(150).toISOString(),
+      },
+      {
+        description: "Meeting & Co",
+        startedAt: minutesAgo(120).toISOString(),
+        endedAt: minutesAgo(90).toISOString(),
+        isAllgemeines: true,
+        category: "QA",
+      },
+      { description: "TEST-1 Running", startedAt: minutesAgo(60).toISOString(), endedAt: null },
+    ]);
+    await openBuchen();
+
+    // Finished entries only, like the "Zuletzt verwendet" dropdown.
+    const labels = async () => (await tray()).recents.map((r) => [r.label, r.checked, r.enabled]);
+    await expect
+      .poll(labels)
+      .toEqual([
+        ["Meeting && Co · Allgemein · QA", false, true],
+        ["TEST-2 Older", false, true],
+      ]);
+
+    const meeting = (await tray()).recents[0];
+    await page.menuClick(meeting.id);
+    await expect
+      .poll(async () => /^▶ 0:0\d — Meeting & Co$/.test((await tray()).status))
+      .toBe(true);
+    const entries = await getEntries();
+    expect(entries.filter((e) => e.endedAt === null).map((e) => e.description)).toEqual([
+      "Meeting & Co",
+    ]);
+    const restarted = entries.find((e) => e.endedAt === null)!;
+    expect(restarted.isAllgemeines).toBe(true);
+    expect(restarted.category).toBe("QA");
+    // The window reloads too (the field's placeholder for Allgemeines).
+    await expect(page.getByPlaceholder("Worklogtext für Allgemeines")).toHaveValue("Meeting & Co");
+    await expect
+      .poll(labels)
+      .toEqual([
+        ["TEST-1 Running", false, true],
+        ["Meeting && Co · Allgemein · QA", true, false],
+        ["TEST-2 Older", false, true],
+      ]);
+  });
+
   it("tray — hides and shows the window", async () => {
     await openBuchen();
     await expect.poll(async () => (await tray()).toggle).toBe("Fenster ausblenden");

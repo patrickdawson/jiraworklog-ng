@@ -584,6 +584,8 @@ export type AppReport = {
   tray: {
     status: string;
     stopEnabled: boolean;
+    /** "Zuletzt verwendet"; `id` is the menu id a click sends. */
+    recents: { id: string; label: string; checked: boolean; enabled: boolean }[];
     toggle: string;
     tooltip: string;
     runningIcon: boolean;

@@ -6,8 +6,11 @@ use rusqlite::{params, params_from_iter, Connection};
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
-use crate::days::parse_iso;
-use crate::entries::AllgemeinesCategory;
+use crate::days::{days_ago_start_iso, parse_iso};
+use crate::entries::{
+    build_day_groups, build_recent_entries, desc_group_key, AllgemeinesCategory, AnalysisConfig,
+    RecentEntry, RECENT_WINDOW_DAYS,
+};
 use crate::error::{Error, Result};
 use crate::settings;
 use crate::store;
@@ -82,6 +85,8 @@ pub fn close_running<Tz: TimeZone>(
 pub struct RunningStatus {
     pub description: String,
     pub effective_seconds: f64,
+    /// Its piece of work, as `RecentEntry::key` names it.
+    pub key: String,
 }
 
 /// The running timer with its effective time so far (breaks deducted), like
@@ -98,10 +103,41 @@ pub fn running_status<Tz: TimeZone>(
     let seconds = parse_iso(&running.started_at).map_or(0.0, |start| {
         effective_duration_seconds(start, None, &s.breaks, s.auto_pause_enabled, now, tz)
     });
+    let key = desc_group_key(
+        running.is_allgemeines,
+        running.category,
+        running.project_id.as_deref(),
+        &running.description,
+    );
     Ok(Some(RunningStatus {
         description: running.description,
         effective_seconds: seconds,
+        key,
     }))
+}
+
+/// The pieces of work the tray offers to start again: the same list as the
+/// "Zuletzt verwendet" dropdown, at most `limit`.
+pub fn recent_entries<Tz: TimeZone>(
+    conn: &Connection,
+    limit: usize,
+    now: DateTime<Utc>,
+    tz: &Tz,
+) -> Result<Vec<RecentEntry>> {
+    let s = settings::get(conn)?.values;
+    let cfg = AnalysisConfig {
+        project_keys: s.jira_project_keys,
+        breaks: s.breaks,
+        auto_pause: s.auto_pause_enabled,
+    };
+    let rows = store::entries_from(conn, &days_ago_start_iso(RECENT_WINDOW_DAYS - 1, now, tz))?;
+    Ok(build_recent_entries(
+        &build_day_groups(&rows, &cfg, now, tz),
+        now,
+        RECENT_WINDOW_DAYS,
+        limit,
+        tz,
+    ))
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Type)]
@@ -540,5 +576,28 @@ mod tests {
 
         delete_entry(&conn, ids[0]).unwrap();
         assert_eq!(store::all_entries(&conn).unwrap().len(), 1);
+    }
+
+    #[test]
+    fn recent_entries_name_the_running_timer_by_its_key() {
+        let mut conn = open_in_memory().unwrap();
+        let t0 = at("2026-11-10T08:00:00.000Z");
+        start(&mut conn, "TXR-1 Fix", false, None, None, t0, &Berlin).unwrap();
+        let t1 = at("2026-11-10T09:00:00.000Z");
+        let cat = Some(AllgemeinesCategory::Qa);
+        start(&mut conn, "Meeting", true, cat, None, t1, &Berlin).unwrap();
+        let t2 = at("2026-11-10T10:00:00.000Z");
+        start(&mut conn, "TXR-1 Fix", false, None, None, t2, &Berlin).unwrap();
+
+        // Finished entries only, newest first; the running one counts once done.
+        let now = at("2026-11-10T10:30:00.000Z");
+        let recents = recent_entries(&conn, 10, now, &Berlin).unwrap();
+        let names: Vec<_> = recents.iter().map(|r| r.description.as_str()).collect();
+        assert_eq!(names, ["Meeting", "TXR-1 Fix"]);
+        assert_eq!(recents[0].category, cat);
+        assert_eq!(recent_entries(&conn, 1, now, &Berlin).unwrap().len(), 1);
+
+        let running = running_status(&conn, now, &Berlin).unwrap().unwrap();
+        assert_eq!(running.key, recents[1].key);
     }
 }
