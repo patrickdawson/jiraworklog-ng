@@ -7,6 +7,8 @@ Die Versionen folgen [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [0.11.1-beta.1] - 2026-12-08
+
 ### Geändert
 - Auswertung: „Zeit pro Ticket“ zeigt bei mehr als einem Axapta-Projekt je Projekt einen Block mit Summe und Anteil, darin Tickets und Allgemeines. Ein Ticket mit Einträgen in zwei Projekten hat in jedem einen Balken. Die Summen passen so zum Axapta-Bericht.
 
