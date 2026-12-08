@@ -2,6 +2,7 @@ import { openUrl } from "@tauri-apps/plugin-opener";
 import { useEffect } from "react";
 import { useNavigate } from "react-router";
 import { desktop } from "@/lib/desktop";
+import { guardedNavigate } from "@/lib/navigation";
 import { reloadAll } from "@/lib/query";
 import { listenForMenuShortcuts } from "@/lib/shortcuts";
 
@@ -19,18 +20,7 @@ export function DesktopBridge() {
       reloadAll();
     });
     const offNavigate = desktop.onNavigate((path) => {
-      // Go through a real link click so page guards (unsaved settings) can
-      // intercept it in the capture phase. If none does, push the route here.
-      const link = document.createElement("a");
-      link.href = `#${path}`;
-      link.hidden = true;
-      link.addEventListener("click", (e) => {
-        e.preventDefault();
-        void navigate(path);
-      });
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
+      guardedNavigate(navigate, path);
     });
 
     function onClick(e: MouseEvent) {
