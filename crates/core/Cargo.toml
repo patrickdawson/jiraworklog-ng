@@ -6,7 +6,7 @@ publish.workspace = true
 description = "JiraWorklog domain logic, storage and Jira client. Free of Tauri."
 
 [dependencies]
-base64 = "0.22"
+base64 = "0.23"
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
 miniz_oxide = "0.9"
 pdf-writer = "0.15"
