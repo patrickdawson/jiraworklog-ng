@@ -7,6 +7,8 @@ Die Versionen folgen [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [0.12.1-beta.2] - 2026-12-11
+
 ### Behoben
 - Warnungen unten rechts, etwa nach einem zu kurzen Eintrag, haben jetzt einen deckenden Hintergrund. Die Liste dahinter scheint nicht mehr durch.
 
