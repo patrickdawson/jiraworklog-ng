@@ -2,7 +2,6 @@
 // version can bind keyboard shortcuts to ids without touching the palette.
 import type { AllgemeinesCategory, RunningEntry_Serialize } from "@/bindings";
 import { DEFAULT_CATEGORY } from "@/components/entry-dialogs";
-import { startTimer, stopTimer } from "@/lib/actions";
 import type { RecentEntry } from "@/lib/entries";
 import * as timer from "@/lib/timer";
 
@@ -38,8 +37,6 @@ export const GROUP_RECENTS = "Zuletzt verwendet";
 export const GROUP_RUNNING = "Laufender Eintrag";
 export const GROUP_BUCHEN = "Buchen";
 
-const DISCARDED_PREVIOUS = "Vorheriger Eintrag verworfen (kürzer als 1 Minute).";
-
 /** Starts the timer like the timer card does, and reports it. */
 export async function startAndReport(
   ctx: PaletteContext,
@@ -48,8 +45,8 @@ export async function startAndReport(
   category: AllgemeinesCategory | null = null,
   projectId: string | null = null,
 ): Promise<void> {
-  const r = await startTimer(description, isAllgemeines, category, projectId);
-  if (r.previousDiscarded) ctx.toast(DISCARDED_PREVIOUS, "warn");
+  const { warning } = await timer.start({ description, isAllgemeines, category, projectId });
+  if (warning) ctx.toast(warning, "warn");
   else ctx.toast(`Gestartet: ${description || "(ohne Beschreibung)"}`);
 }
 
@@ -88,15 +85,9 @@ export const PALETTE_ACTIONS: PaletteAction[] = [
     keywords: () => ["stopp", "beenden", "anhalten"],
     when: (ctx) => ctx.running !== null,
     run: async (ctx) => {
-      const r = await stopTimer();
-      if (r.discarded) {
-        ctx.toast(
-          "Eintrag verworfen — Timer lief weniger als 1 Minute (zu kurz für Jira).",
-          "warn",
-        );
-      } else {
-        ctx.toast("Timer gestoppt");
-      }
+      const { warning } = await timer.stop();
+      if (warning) ctx.toast(warning, "warn");
+      else ctx.toast("Timer gestoppt");
     },
   },
   {

@@ -6,8 +6,6 @@ import {
   deleteEntry,
   previewAllOpenBooking,
   previewDayBooking,
-  startTimer,
-  stopTimer,
   submitAllOpenToJira,
   submitDayToJira,
   type DayBookingPlan,
@@ -266,13 +264,14 @@ export function BuchenView({ data }: { data: BuchenData }) {
                 day={day}
                 jiraConfigured={config.jiraConfigured}
                 forceBooking={config.forceBooking}
-                onPlay={async (text, allgemeines, category, projectId) => {
-                  const r = await startTimer(text, allgemeines, category, projectId);
-                  if (r.previousDiscarded) {
-                    setToast(
-                      "Vorheriger Eintrag verworfen (kürzer als 1 Minute).",
-                    );
-                  }
+                onPlay={async (description, isAllgemeines, category, projectId) => {
+                  const { warning } = await timer.start({
+                    description,
+                    isAllgemeines,
+                    category,
+                    projectId,
+                  });
+                  if (warning) setToast(warning);
                 }}
                 onEdit={(entry) => setEditEntry(entry)}
                 onEditGroup={(group) => setEditGroup(group)}
@@ -532,19 +531,22 @@ function TimerCard({
     }
   }, [running]);
 
+  function report({ warning }: timer.TimerOutcome) {
+    if (warning) onToast(warning);
+  }
+
   async function onStart() {
     if (pending) return;
     setPending(true);
     try {
-      const r = await startTimer(
-        draft,
-        allgemeines,
-        allgemeines ? category : null,
-        projectId,
+      report(
+        await timer.start({
+          description: draft,
+          isAllgemeines: allgemeines,
+          category: allgemeines ? category : null,
+          projectId,
+        }),
       );
-      if (r.previousDiscarded) {
-        onToast("Vorheriger Eintrag verworfen (kürzer als 1 Minute).");
-      }
     } finally {
       setPending(false);
     }
@@ -552,7 +554,7 @@ function TimerCard({
 
   /**
    * Continue a recent entry. Same semantics as the repeat button in the
-   * history: `startTimer` closes whatever is running and inserts a new row.
+   * history: `timer.resume` closes whatever is running and inserts a new row.
    * The draft, checkbox, category and project are not set here — the query
    * reload that follows changes `running.id`, and the sync effect above resets
    * them from the reloaded data.
@@ -561,15 +563,7 @@ function TimerCard({
     if (pending) return;
     setPending(true);
     try {
-      const r = await startTimer(
-        entry.description,
-        entry.isAllgemeines,
-        entry.category,
-        entry.projectId ?? null,
-      );
-      if (r.previousDiscarded) {
-        onToast("Vorheriger Eintrag verworfen (kürzer als 1 Minute).");
-      }
+      report(await timer.resume(entry));
     } finally {
       setPending(false);
     }
@@ -579,20 +573,14 @@ function TimerCard({
     if (pending) return;
     setPending(true);
     try {
-      const r = await stopTimer();
-      if (r.discarded) {
-        onToast(
-          "Eintrag verworfen — Timer lief weniger als 1 Minute (zu kurz für Jira).",
-        );
-      }
+      report(await timer.stop());
     } finally {
       setPending(false);
     }
   }
 
   async function patchRunning(p: timer.RunningPatch) {
-    const { warning } = await timer.patch(p);
-    if (warning) onToast(warning);
+    report(await timer.patch(p));
   }
 
   async function flushDescription() {
