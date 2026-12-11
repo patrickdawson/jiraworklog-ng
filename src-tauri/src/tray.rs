@@ -12,9 +12,8 @@ use tauri::image::Image;
 use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Manager, Wry};
-use tauri_specta::Event;
 
-use crate::events::TimerChanged;
+use crate::running::{self, Origin};
 use crate::state::Db;
 use crate::window;
 
@@ -151,18 +150,9 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
 pub fn on_menu_event(app: &AppHandle, id: &str) -> bool {
     match id {
         "tray-stop" => {
-            let stopped = {
-                let db = app.state::<Db>();
-                let conn = db.lock();
-                timer::stop(&conn, Utc::now(), &Local)
-            };
-            match stopped {
-                Ok(_) => {
-                    let _ = TimerChanged.emit(app);
-                }
-                Err(e) => log::error!("tray stop failed: {e}"),
+            if let Err(e) = running::stop(&app.state::<Db>(), app, Origin::Tray) {
+                log::error!("tray stop failed: {e}");
             }
-            refresh(app);
         }
         "tray-toggle" => {
             if window::is_visible(app) {
@@ -192,26 +182,17 @@ fn start_recent(app: &AppHandle, key: &str) {
         log::warn!("tray: recent entry no longer listed");
         return;
     };
-    let started = {
-        let db = app.state::<Db>();
-        let mut conn = db.lock();
-        timer::start(
-            &mut conn,
-            &e.description,
-            e.is_allgemeines,
-            e.category,
-            e.project_id.as_deref(),
-            Utc::now(),
-            &Local,
-        )
-    };
-    match started {
-        Ok(_) => {
-            let _ = TimerChanged.emit(app);
-        }
-        Err(e) => log::error!("tray start failed: {e}"),
+    if let Err(e) = running::start(
+        &app.state::<Db>(),
+        app,
+        Origin::Tray,
+        &e.description,
+        e.is_allgemeines,
+        e.category,
+        e.project_id.as_deref(),
+    ) {
+        log::error!("tray start failed: {e}");
     }
-    refresh(app);
 }
 
 fn status(app: &AppHandle) -> Option<RunningStatus> {

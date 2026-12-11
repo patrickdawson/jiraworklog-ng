@@ -9,13 +9,10 @@ import {
   type GroupColor,
   type GroupEntriesPage,
   type SettingsInput_Serialize,
-  type StartTimerResult,
-  type StopTimerResult,
   type SubmitResult_Serialize,
 } from "@/bindings";
 import { orThrow, reloadAll } from "@/lib/query";
 
-export type { StartTimerResult, StopTimerResult };
 export type ActionResult = { ok: boolean; message?: string };
 
 type Result<T> = { status: "ok"; data: T } | { status: "error"; error: string };
@@ -33,45 +30,6 @@ async function toActionResult(p: Promise<Result<unknown>>): Promise<ActionResult
   const r = await p;
   reloadAll();
   return r.status === "ok" ? { ok: true } : { ok: false, message: r.error };
-}
-
-// ── Timer ───────────────────────────────────────────────────────────────────
-
-export function startTimer(
-  description: string,
-  isAllgemeines = false,
-  category: AllgemeinesCategory | null = null,
-  projectId: string | null = null,
-): Promise<StartTimerResult> {
-  return unwrap(commands.startTimer(description ?? "", isAllgemeines, category, projectId));
-}
-
-export function stopTimer(): Promise<StopTimerResult> {
-  return unwrap(commands.stopTimer());
-}
-
-export async function updateRunningDescription(description: string): Promise<void> {
-  await unwrap(commands.updateRunningDescription(description ?? ""));
-}
-
-export async function updateRunningAllgemeines(
-  isAllgemeines: boolean,
-  category: AllgemeinesCategory | null = null,
-): Promise<void> {
-  await unwrap(commands.updateRunningAllgemeines(isAllgemeines, category));
-}
-
-export async function updateRunningCategory(category: AllgemeinesCategory): Promise<void> {
-  await unwrap(commands.updateRunningCategory(category));
-}
-
-/** `null` = assign the project automatically. */
-export async function updateRunningProject(projectId: string | null): Promise<void> {
-  await unwrap(commands.updateRunningProject(projectId));
-}
-
-export function updateRunningStartedAt(startedAtIso: string): Promise<ActionResult> {
-  return toActionResult(commands.updateRunningStartedAt(startedAtIso));
 }
 
 // ── Away ────────────────────────────────────────────────────────────────────

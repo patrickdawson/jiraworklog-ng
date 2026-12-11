@@ -7,6 +7,11 @@ Die Versionen folgen [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+### Geändert
+- Tray: Verwirft „Timer stoppen“ oder ein Neustart aus „Zuletzt verwendet“ einen Eintrag unter einer Minute, meldet das Fenster es unten rechts, wie bei einem Stopp im Fenster.
+- Tray: Startest oder stoppst du den Timer im Fenster, folgt der Tray sofort statt bis zu einer Sekunde später.
+- Timer: Schlägt eine Änderung am laufenden Eintrag fehl, zeigt die Seite Buchen jetzt eine Meldung.
+
 ## [0.12.0] - 2026-12-08
 
 ### Hinzugefügt

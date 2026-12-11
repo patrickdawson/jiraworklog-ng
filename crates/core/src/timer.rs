@@ -200,64 +200,76 @@ pub fn stop<Tz: TimeZone>(
     })
 }
 
-pub fn update_running_description(conn: &Connection, description: &str) -> Result<()> {
-    conn.execute(
-        "UPDATE time_entries SET description = ?1, updated_at = ?2 WHERE ended_at IS NULL",
-        params![description, to_iso(Utc::now())],
-    )?;
-    Ok(())
+/// One change to the running timer, from the timer card or the command palette.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Type)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum RunningPatch {
+    Description {
+        description: String,
+    },
+    /// On assigns the (default) category, off clears it.
+    Allgemeines {
+        is_allgemeines: bool,
+        category: Option<AllgemeinesCategory>,
+    },
+    Category {
+        category: AllgemeinesCategory,
+    },
+    /// The Axapta project; `None` = automatic.
+    Project {
+        project_id: Option<String>,
+    },
+    /// Back-dates the running timer; must lie in the past.
+    StartedAt {
+        started_at: String,
+    },
 }
 
-/// Toggles Allgemeines on the running timer; on assigns the (default) category,
-/// off clears it.
-pub fn update_running_allgemeines(
-    conn: &Connection,
-    is_allgemeines: bool,
-    category: Option<AllgemeinesCategory>,
-) -> Result<()> {
-    conn.execute(
-        "UPDATE time_entries SET is_allgemeines = ?1, category = ?2, updated_at = ?3 WHERE ended_at IS NULL",
-        params![
+/// Applies `patch` to the running timer. Without one, only `StartedAt` fails;
+/// the other changes have nothing to update.
+pub fn patch_running(conn: &Connection, patch: &RunningPatch, now: DateTime<Utc>) -> Result<()> {
+    let now_iso = to_iso(now);
+    match patch {
+        RunningPatch::Description { description } => conn.execute(
+            "UPDATE time_entries SET description = ?1, updated_at = ?2 WHERE ended_at IS NULL",
+            params![description, now_iso],
+        )?,
+        RunningPatch::Allgemeines {
             is_allgemeines,
-            category_text(AllgemeinesCategory::resolve(is_allgemeines, category)),
-            to_iso(Utc::now())
-        ],
-    )?;
-    Ok(())
-}
-
-pub fn update_running_category(conn: &Connection, category: AllgemeinesCategory) -> Result<()> {
-    conn.execute(
-        "UPDATE time_entries SET category = ?1, updated_at = ?2 WHERE ended_at IS NULL",
-        params![category.as_str(), to_iso(Utc::now())],
-    )?;
-    Ok(())
-}
-
-/// Picks the Axapta project of the running timer; `None` = automatic.
-pub fn update_running_project(conn: &Connection, project_id: Option<&str>) -> Result<()> {
-    conn.execute(
-        "UPDATE time_entries SET project_id = ?1, updated_at = ?2 WHERE ended_at IS NULL",
-        params![project_id, to_iso(Utc::now())],
-    )?;
-    Ok(())
-}
-
-/// Back-dates the running timer.
-pub fn update_running_started_at(
-    conn: &Connection,
-    started_at: &str,
-    now: DateTime<Utc>,
-) -> Result<()> {
-    let running = store::running_entry(conn)?.ok_or_else(|| invalid("Kein laufender Timer."))?;
-    let start = parse_iso(started_at).ok_or_else(|| invalid("Ungültiges Datum."))?;
-    if start >= now {
-        return Err(invalid("Start muss in der Vergangenheit liegen."));
-    }
-    conn.execute(
-        "UPDATE time_entries SET started_at = ?1, updated_at = ?2 WHERE id = ?3",
-        params![to_iso(start), to_iso(now), running.id],
-    )?;
+            category,
+        } => conn.execute(
+            "UPDATE time_entries SET is_allgemeines = ?1, category = ?2, updated_at = ?3 WHERE ended_at IS NULL",
+            params![
+                is_allgemeines,
+                category_text(AllgemeinesCategory::resolve(*is_allgemeines, *category)),
+                now_iso
+            ],
+        )?,
+        RunningPatch::Category { category } => conn.execute(
+            "UPDATE time_entries SET category = ?1, updated_at = ?2 WHERE ended_at IS NULL",
+            params![category.as_str(), now_iso],
+        )?,
+        RunningPatch::Project { project_id } => conn.execute(
+            "UPDATE time_entries SET project_id = ?1, updated_at = ?2 WHERE ended_at IS NULL",
+            params![project_id, now_iso],
+        )?,
+        RunningPatch::StartedAt { started_at } => {
+            let running =
+                store::running_entry(conn)?.ok_or_else(|| invalid("Kein laufender Timer."))?;
+            let start = parse_iso(started_at).ok_or_else(|| invalid("Ungültiges Datum."))?;
+            if start >= now {
+                return Err(invalid("Start muss in der Vergangenheit liegen."));
+            }
+            conn.execute(
+                "UPDATE time_entries SET started_at = ?1, updated_at = ?2 WHERE id = ?3",
+                params![to_iso(start), now_iso, running.id],
+            )?
+        }
+    };
     Ok(())
 }
 
@@ -479,40 +491,78 @@ mod tests {
         let mut conn = open_in_memory().unwrap();
         let now = at("2026-11-10T08:00:00.000Z");
         start(&mut conn, "x", false, None, None, now, &Berlin).unwrap();
-        update_running_description(&conn, "TXR-1 y").unwrap();
-        update_running_allgemeines(&conn, true, Some(AllgemeinesCategory::Release)).unwrap();
+        let patch = |p: RunningPatch| patch_running(&conn, &p, now);
+        patch(RunningPatch::Description {
+            description: "TXR-1 y".into(),
+        })
+        .unwrap();
+        patch(RunningPatch::Allgemeines {
+            is_allgemeines: true,
+            category: Some(AllgemeinesCategory::Release),
+        })
+        .unwrap();
         let r = store::running_entry(&conn).unwrap().unwrap();
         assert_eq!(
             (r.description.as_str(), r.is_allgemeines, r.category),
             ("TXR-1 y", true, Some(AllgemeinesCategory::Release))
         );
 
-        update_running_category(&conn, AllgemeinesCategory::Qa).unwrap();
-        update_running_project(&conn, Some("p2")).unwrap();
+        patch(RunningPatch::Category {
+            category: AllgemeinesCategory::Qa,
+        })
+        .unwrap();
+        patch(RunningPatch::Project {
+            project_id: Some("p2".into()),
+        })
+        .unwrap();
+        let r = store::running_entry(&conn).unwrap().unwrap();
         assert_eq!(
-            store::running_entry(&conn)
-                .unwrap()
-                .unwrap()
-                .project_id
-                .as_deref(),
-            Some("p2")
+            (r.category, r.project_id.as_deref()),
+            (Some(AllgemeinesCategory::Qa), Some("p2"))
         );
-        update_running_allgemeines(&conn, false, None).unwrap();
+        patch(RunningPatch::Allgemeines {
+            is_allgemeines: false,
+            category: None,
+        })
+        .unwrap();
         let r = store::running_entry(&conn).unwrap().unwrap();
         assert_eq!(r.category, None);
 
-        let err = update_running_started_at(&conn, "2026-11-10T09:00:00.000Z", now).unwrap_err();
+        let started_at = |s: &str| RunningPatch::StartedAt {
+            started_at: s.into(),
+        };
+        let err = patch(started_at("2026-11-10T09:00:00.000Z")).unwrap_err();
         assert_eq!(err.to_string(), "Start muss in der Vergangenheit liegen.");
         assert_eq!(
-            update_running_started_at(&conn, "nope", now)
-                .unwrap_err()
-                .to_string(),
+            patch(started_at("nope")).unwrap_err().to_string(),
             "Ungültiges Datum."
         );
-        update_running_started_at(&conn, "2026-11-10T07:30:00+00:00", now).unwrap();
+        patch(started_at("2026-11-10T07:30:00+00:00")).unwrap();
         assert_eq!(
             store::running_entry(&conn).unwrap().unwrap().started_at,
             "2026-11-10T07:30:00.000Z"
+        );
+    }
+
+    #[test]
+    fn running_patch_reads_the_ui_shape() {
+        let p: RunningPatch =
+            serde_json::from_str(r#"{"kind":"allgemeines","isAllgemeines":true,"category":null}"#)
+                .unwrap();
+        assert_eq!(
+            p,
+            RunningPatch::Allgemeines {
+                is_allgemeines: true,
+                category: None
+            }
+        );
+        let p: RunningPatch =
+            serde_json::from_str(r#"{"kind":"startedAt","startedAt":"x"}"#).unwrap();
+        assert_eq!(
+            p,
+            RunningPatch::StartedAt {
+                started_at: "x".into()
+            }
         );
     }
 

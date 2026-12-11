@@ -4,6 +4,7 @@ mod e2e;
 mod events;
 mod menu;
 mod power;
+mod running;
 mod state;
 mod tray;
 pub mod upgrade;
@@ -33,11 +34,7 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             commands::group_entries,
             commands::start_timer,
             commands::stop_timer,
-            commands::update_running_description,
-            commands::update_running_allgemeines,
-            commands::update_running_category,
-            commands::update_running_project,
-            commands::update_running_started_at,
+            commands::update_running,
             commands::create_manual_entry,
             commands::update_entry,
             commands::update_entries,

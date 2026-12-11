@@ -6,15 +6,8 @@ import {
   deleteEntry,
   previewAllOpenBooking,
   previewDayBooking,
-  startTimer,
-  stopTimer,
   submitAllOpenToJira,
   submitDayToJira,
-  updateRunningAllgemeines,
-  updateRunningCategory,
-  updateRunningDescription,
-  updateRunningProject,
-  updateRunningStartedAt,
   type DayBookingPlan,
   type SubmitResult,
 } from "@/lib/actions";
@@ -43,6 +36,7 @@ import {
   type RecentEntry,
 } from "@/lib/entries";
 import { resolveProject, useProjectSettings } from "@/lib/projects";
+import * as timer from "@/lib/timer";
 import { DescriptionCombobox } from "@/components/description-combobox";
 import { GroupColorPicker } from "@/components/group-color-picker";
 import { IssueKeyLink } from "@/components/issue-key-link";
@@ -270,13 +264,14 @@ export function BuchenView({ data }: { data: BuchenData }) {
                 day={day}
                 jiraConfigured={config.jiraConfigured}
                 forceBooking={config.forceBooking}
-                onPlay={async (text, allgemeines, category, projectId) => {
-                  const r = await startTimer(text, allgemeines, category, projectId);
-                  if (r.previousDiscarded) {
-                    setToast(
-                      "Vorheriger Eintrag verworfen (kürzer als 1 Minute).",
-                    );
-                  }
+                onPlay={async (description, isAllgemeines, category, projectId) => {
+                  const { warning } = await timer.start({
+                    description,
+                    isAllgemeines,
+                    category,
+                    projectId,
+                  });
+                  if (warning) setToast(warning);
                 }}
                 onEdit={(entry) => setEditEntry(entry)}
                 onEditGroup={(group) => setEditGroup(group)}
@@ -536,19 +531,22 @@ function TimerCard({
     }
   }, [running]);
 
+  function report({ warning }: timer.TimerOutcome) {
+    if (warning) onToast(warning);
+  }
+
   async function onStart() {
     if (pending) return;
     setPending(true);
     try {
-      const r = await startTimer(
-        draft,
-        allgemeines,
-        allgemeines ? category : null,
-        projectId,
+      report(
+        await timer.start({
+          description: draft,
+          isAllgemeines: allgemeines,
+          category: allgemeines ? category : null,
+          projectId,
+        }),
       );
-      if (r.previousDiscarded) {
-        onToast("Vorheriger Eintrag verworfen (kürzer als 1 Minute).");
-      }
     } finally {
       setPending(false);
     }
@@ -556,7 +554,7 @@ function TimerCard({
 
   /**
    * Continue a recent entry. Same semantics as the repeat button in the
-   * history: `startTimer` closes whatever is running and inserts a new row.
+   * history: `timer.resume` closes whatever is running and inserts a new row.
    * The draft, checkbox, category and project are not set here — the query
    * reload that follows changes `running.id`, and the sync effect above resets
    * them from the reloaded data.
@@ -565,15 +563,7 @@ function TimerCard({
     if (pending) return;
     setPending(true);
     try {
-      const r = await startTimer(
-        entry.description,
-        entry.isAllgemeines,
-        entry.category,
-        entry.projectId ?? null,
-      );
-      if (r.previousDiscarded) {
-        onToast("Vorheriger Eintrag verworfen (kürzer als 1 Minute).");
-      }
+      report(await timer.resume(entry));
     } finally {
       setPending(false);
     }
@@ -583,41 +573,44 @@ function TimerCard({
     if (pending) return;
     setPending(true);
     try {
-      const r = await stopTimer();
-      if (r.discarded) {
-        onToast(
-          "Eintrag verworfen — Timer lief weniger als 1 Minute (zu kurz für Jira).",
-        );
-      }
+      report(await timer.stop());
     } finally {
       setPending(false);
     }
   }
 
+  async function patchRunning(p: timer.RunningPatch) {
+    report(await timer.patch(p));
+  }
+
   async function flushDescription() {
     if (running && draft !== running.description) {
-      await updateRunningDescription(draft);
+      await patchRunning({ kind: "description", description: draft });
     }
   }
 
   async function toggleAllgemeines(next: boolean) {
     setAllgemeines(next);
     if (running) {
-      await updateRunningAllgemeines(next, next ? category : null);
+      await patchRunning({
+        kind: "allgemeines",
+        isAllgemeines: next,
+        category: next ? category : null,
+      });
     }
   }
 
   async function changeCategory(next: AllgemeinesCategory) {
     setCategory(next);
     if (running && allgemeines) {
-      await updateRunningCategory(next);
+      await patchRunning({ kind: "category", category: next });
     }
   }
 
   async function changeProject(next: string | null) {
     setProjectId(next);
     if (running) {
-      await updateRunningProject(next);
+      await patchRunning({ kind: "project", projectId: next });
     }
   }
 
@@ -642,10 +635,7 @@ function TimerCard({
       setEditStart(false);
       return;
     }
-    const res = await updateRunningStartedAt(iso);
-    if (!res.ok) {
-      onToast(res.message ?? "Startzeit konnte nicht geändert werden.");
-    }
+    await patchRunning({ kind: "startedAt", startedAt: iso });
     setEditStart(false);
   }
 

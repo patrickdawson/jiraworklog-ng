@@ -17,12 +17,15 @@ use jwl_core::report_range::RangeKind;
 use jwl_core::settings::{self, Settings, SettingsInput};
 use jwl_core::store::{self, GroupColor};
 use jwl_core::time::now_iso;
-use jwl_core::timer::{self, EntriesTextInput, EntryInput, StartTimerResult, StopTimerResult};
+use jwl_core::timer::{
+    self, EntriesTextInput, EntryInput, RunningPatch, StartTimerResult, StopTimerResult,
+};
 use jwl_core::{category_report, electron_upgrade, pdf, worklog_report, AppInfo};
 use rusqlite::Connection;
 use tauri::{AppHandle, Manager, State};
 use tauri_plugin_dialog::DialogExt;
 
+use crate::running::{self, Origin};
 use crate::state::{CommandError, CommandResult, Db, ForceBooking};
 use crate::window;
 
@@ -117,74 +120,39 @@ pub fn group_entries(
 #[tauri::command]
 #[specta::specta]
 pub fn start_timer(
+    app: AppHandle,
     db: State<'_, Db>,
     description: String,
     is_allgemeines: bool,
     category: Option<AllgemeinesCategory>,
     project_id: Option<String>,
 ) -> CommandResult<StartTimerResult> {
-    Ok(timer::start(
-        &mut db.lock(),
+    Ok(running::start(
+        &db,
+        &app,
+        Origin::Ui,
         &description,
         is_allgemeines,
         category,
         project_id.as_deref(),
-        Utc::now(),
-        &Local,
     )?)
 }
 
 #[tauri::command]
 #[specta::specta]
-pub fn stop_timer(db: State<'_, Db>) -> CommandResult<StopTimerResult> {
-    Ok(timer::stop(&db.lock(), Utc::now(), &Local)?)
+pub fn stop_timer(app: AppHandle, db: State<'_, Db>) -> CommandResult<StopTimerResult> {
+    Ok(running::stop(&db, &app, Origin::Ui)?)
 }
 
+/// Changes one field of the running timer.
 #[tauri::command]
 #[specta::specta]
-pub fn update_running_description(db: State<'_, Db>, description: String) -> CommandResult<()> {
-    Ok(timer::update_running_description(&db.lock(), &description)?)
-}
-
-#[tauri::command]
-#[specta::specta]
-pub fn update_running_allgemeines(
+pub fn update_running(
+    app: AppHandle,
     db: State<'_, Db>,
-    is_allgemeines: bool,
-    category: Option<AllgemeinesCategory>,
+    patch: RunningPatch,
 ) -> CommandResult<()> {
-    Ok(timer::update_running_allgemeines(
-        &db.lock(),
-        is_allgemeines,
-        category,
-    )?)
-}
-
-#[tauri::command]
-#[specta::specta]
-pub fn update_running_category(
-    db: State<'_, Db>,
-    category: AllgemeinesCategory,
-) -> CommandResult<()> {
-    Ok(timer::update_running_category(&db.lock(), category)?)
-}
-
-/// Picks the Axapta project of the running timer; `None` = automatic.
-#[tauri::command]
-#[specta::specta]
-pub fn update_running_project(db: State<'_, Db>, project_id: Option<String>) -> CommandResult<()> {
-    Ok(timer::update_running_project(&db.lock(), project_id.as_deref())?)
-}
-
-/// Back-dates the running timer.
-#[tauri::command]
-#[specta::specta]
-pub fn update_running_started_at(db: State<'_, Db>, started_at: String) -> CommandResult<()> {
-    Ok(timer::update_running_started_at(
-        &db.lock(),
-        &started_at,
-        Utc::now(),
-    )?)
+    Ok(running::patch(&db, &app, &patch)?)
 }
 
 // ── Entries ─────────────────────────────────────────────────────────────────

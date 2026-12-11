@@ -1,6 +1,6 @@
 // The desktop shell's API: events from the tray and the app menu, and the
 // window and autostart commands, over the generated Tauri bindings.
-import { commands, events, type AwayPeriod } from "@/bindings";
+import { commands, events, type AwayPeriod, type TimerDiscard } from "@/bindings";
 
 type Unsubscribe = () => void;
 
@@ -19,9 +19,14 @@ function subscribe(listen: () => Promise<() => void>): Unsubscribe {
 }
 
 export const desktop = {
-  /** The timer was started or stopped from the tray. */
-  onTimerChanged(callback: () => void): Unsubscribe {
-    return subscribe(() => events.timerChanged.listen(() => callback()));
+  /**
+   * The running timer changed, from the UI or the tray. `discarded` is set
+   * when the tray threw away an entry under a minute.
+   */
+  onTimerChanged(callback: (discarded: TimerDiscard | null) => void): Unsubscribe {
+    return subscribe(() =>
+      events.timerChanged.listen((e) => callback(e.payload.discarded ?? null)),
+    );
   },
 
   /** The user is back after a screen lock or sleep. */
