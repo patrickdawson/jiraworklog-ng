@@ -5,6 +5,7 @@ import {
   commands,
   type AllgemeinesCategory,
   type RunningPatch_Deserialize,
+  type TimerDiscard,
 } from "@/bindings";
 import type { RecentEntry } from "@/lib/entries";
 import { reloadAll } from "@/lib/query";
@@ -22,9 +23,15 @@ export type TimerFields = {
 /** What the caller shows: a warning, such as a discarded entry, or nothing. */
 export type TimerOutcome = { warning: string | null };
 
-const DISCARDED_PREVIOUS = "Vorheriger Eintrag verworfen (kürzer als 1 Minute).";
-const DISCARDED_STOPPED =
-  "Eintrag verworfen — Timer lief weniger als 1 Minute (zu kurz für Jira).";
+const DISCARD_WARNINGS: Record<TimerDiscard, string> = {
+  previous: "Vorheriger Eintrag verworfen (kürzer als 1 Minute).",
+  stopped: "Eintrag verworfen — Timer lief weniger als 1 Minute (zu kurz für Jira).",
+};
+
+/** The warning for an entry a timer change threw away, such as one from the tray. */
+export function discardWarning(d: TimerDiscard): string {
+  return DISCARD_WARNINGS[d];
+}
 
 type Result<T> = { status: "ok"; data: T } | { status: "error"; error: string };
 
@@ -41,7 +48,7 @@ async function run<T>(
 export function start(f: TimerFields): Promise<TimerOutcome> {
   return run(
     commands.startTimer(f.description, f.isAllgemeines, f.category, f.projectId),
-    (r) => (r.previousDiscarded ? DISCARDED_PREVIOUS : null),
+    (r) => (r.previousDiscarded ? DISCARD_WARNINGS.previous : null),
   );
 }
 
@@ -56,7 +63,7 @@ export function resume(entry: RecentEntry): Promise<TimerOutcome> {
 }
 
 export function stop(): Promise<TimerOutcome> {
-  return run(commands.stopTimer(), (r) => (r.discarded ? DISCARDED_STOPPED : null));
+  return run(commands.stopTimer(), (r) => (r.discarded ? DISCARD_WARNINGS.stopped : null));
 }
 
 /** Changes one field of the running timer. */

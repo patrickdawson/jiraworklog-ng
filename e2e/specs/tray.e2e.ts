@@ -104,6 +104,24 @@ describe("tray and app menu", () => {
       ]);
   });
 
+  it("tray — warns in the window when a stop discards the entry", async () => {
+    await seedEntries([
+      {
+        description: "TEST-3 Short",
+        startedAt: new Date(Date.now() - 10_000).toISOString(),
+        endedAt: null,
+      },
+    ]);
+    await openBuchen();
+
+    await page.menuClick("tray-stop");
+    await expect.poll(async () => (await getEntries()).length).toBe(0);
+    // The tray has no room for it, so the window shows the warning.
+    await expect(
+      page.getByText("Eintrag verworfen — Timer lief weniger als 1 Minute (zu kurz für Jira)."),
+    ).toBeVisible();
+  });
+
   it("tray — hides and shows the window", async () => {
     await openBuchen();
     await expect.poll(async () => (await tray()).toggle).toBe("Fenster ausblenden");

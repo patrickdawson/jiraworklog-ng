@@ -528,6 +528,8 @@ export function HilfePage() {
               Rechtsklick: Timer stoppen, Fenster zeigen, Beenden. Unter{" "}
               <Ui>Zuletzt verwendet</Ui> stehen die letzten zehn Einträge; ein
               Klick startet einen davon neu und stoppt den laufenden Timer.
+              Verwirft das einen Eintrag unter einer Minute, meldet das
+              Fenster es unten rechts.
             </li>
             <li>
               <b>Schließen</b> — Das Fenster geht nur in den Tray. Der Timer

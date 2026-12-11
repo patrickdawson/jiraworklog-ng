@@ -13,7 +13,7 @@ use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Manager, Wry};
 
-use crate::running;
+use crate::running::{self, Origin};
 use crate::state::Db;
 use crate::window;
 
@@ -150,7 +150,7 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
 pub fn on_menu_event(app: &AppHandle, id: &str) -> bool {
     match id {
         "tray-stop" => {
-            if let Err(e) = running::stop(&app.state::<Db>(), app) {
+            if let Err(e) = running::stop(&app.state::<Db>(), app, Origin::Tray) {
                 log::error!("tray stop failed: {e}");
             }
         }
@@ -185,6 +185,7 @@ fn start_recent(app: &AppHandle, key: &str) {
     if let Err(e) = running::start(
         &app.state::<Db>(),
         app,
+        Origin::Tray,
         &e.description,
         e.is_allgemeines,
         e.category,

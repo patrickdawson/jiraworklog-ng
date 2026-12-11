@@ -90,7 +90,7 @@ export const commands = {
 export const events = {
 	awayEnded: makeEvent<AwayEnded, AwayEnded>("away-ended"),
 	navigate: makeEvent<Navigate, Navigate>("navigate"),
-	timerChanged: makeEvent<TimerChanged, TimerChanged>("timer-changed"),
+	timerChanged: makeEvent<TimerChanged_Serialize, TimerChanged_Deserialize>("timer-changed"),
 };
 
 /* Types */
@@ -858,7 +858,32 @@ export type SubmitResult_Serialize = {
 export type ThemeMode = "system" | "light" | "dark";
 
 /**  The running timer changed, from the UI or the tray; the UI reloads. */
-export type TimerChanged = null;
+export type TimerChanged = TimerChanged_Serialize | TimerChanged_Deserialize;
+
+/**  The running timer changed, from the UI or the tray; the UI reloads. */
+export type TimerChanged_Deserialize = {
+	/**
+	 *  An entry the tray threw away, for the UI to report. Changes made in
+	 *  the UI leave it `None`: their caller already has the result.
+	 */
+	discarded?: TimerDiscard | null,
+};
+
+/**  The running timer changed, from the UI or the tray; the UI reloads. */
+export type TimerChanged_Serialize = {
+	/**
+	 *  An entry the tray threw away, for the UI to report. Changes made in
+	 *  the UI leave it `None`: their caller already has the result.
+	 */
+	discarded: TimerDiscard | null,
+};
+
+/**  An entry under a minute that a timer change threw away. */
+export type TimerDiscard = 
+/**  Starting a timer stopped the one before. */
+"previous" | 
+/**  Stopping the timer. */
+"stopped";
 
 /* Tauri Specta runtime */
 async function typedError<T, E>(result: Promise<T>): Promise<{ status: "ok"; data: T } | { status: "error"; error: E }> {

@@ -25,7 +25,7 @@ use rusqlite::Connection;
 use tauri::{AppHandle, Manager, State};
 use tauri_plugin_dialog::DialogExt;
 
-use crate::running;
+use crate::running::{self, Origin};
 use crate::state::{CommandError, CommandResult, Db, ForceBooking};
 use crate::window;
 
@@ -130,6 +130,7 @@ pub fn start_timer(
     Ok(running::start(
         &db,
         &app,
+        Origin::Ui,
         &description,
         is_allgemeines,
         category,
@@ -140,7 +141,7 @@ pub fn start_timer(
 #[tauri::command]
 #[specta::specta]
 pub fn stop_timer(app: AppHandle, db: State<'_, Db>) -> CommandResult<StopTimerResult> {
-    Ok(running::stop(&db, &app)?)
+    Ok(running::stop(&db, &app, Origin::Ui)?)
 }
 
 /// Changes one field of the running timer.
