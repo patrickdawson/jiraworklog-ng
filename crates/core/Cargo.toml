@@ -23,5 +23,5 @@ ureq = { version = "3", default-features = false, features = ["native-tls", "gzi
 
 [dev-dependencies]
 chrono-tz = "0.10"
-lopdf = "0.47"
+lopdf = "0.48"
 tempfile = "3"
