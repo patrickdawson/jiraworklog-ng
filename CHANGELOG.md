@@ -7,6 +7,8 @@ Die Versionen folgen [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [0.12.1-beta.1] - 2026-12-11
+
 ### Geändert
 - Tray: Verwirft „Timer stoppen“ oder ein Neustart aus „Zuletzt verwendet“ einen Eintrag unter einer Minute, meldet das Fenster es unten rechts, wie bei einem Stopp im Fenster.
 - Tray: Startest oder stoppst du den Timer im Fenster, folgt der Tray sofort statt bis zu einer Sekunde später.
