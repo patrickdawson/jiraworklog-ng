@@ -45,7 +45,11 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           key={toast.id}
           className="fixed bottom-5 right-5 z-[70] max-w-md rounded-lg border px-4 py-2.5 text-[13px]"
           style={{
-            background: warn ? "var(--warn-soft)" : "var(--surface)",
+            // The soft tint is see-through; over the surface it floats above
+            // the page without the rows behind showing through.
+            background: warn
+              ? "linear-gradient(var(--warn-soft), var(--warn-soft)), var(--surface)"
+              : "var(--surface)",
             borderColor: warn ? "var(--warn)" : "var(--border-strong)",
             color: warn ? "var(--warn)" : "var(--text)",
             boxShadow: "var(--shadow-lg)",
