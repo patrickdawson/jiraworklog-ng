@@ -857,7 +857,7 @@ export type SubmitResult_Serialize = {
 /**  UI theme: follow the OS or force one. */
 export type ThemeMode = "system" | "light" | "dark";
 
-/**  The timer was started or stopped outside the UI (tray); the UI reloads. */
+/**  The running timer changed, from the UI or the tray; the UI reloads. */
 export type TimerChanged = null;
 
 /* Tauri Specta runtime */

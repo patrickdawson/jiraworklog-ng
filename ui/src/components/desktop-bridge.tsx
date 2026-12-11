@@ -7,8 +7,8 @@ import { reloadAll } from "@/lib/query";
 import { listenForMenuShortcuts } from "@/lib/shortcuts";
 
 /**
- * Bridges shell events into the UI: reloads the data when the timer is changed
- * from the tray, opens the routes picked in the app menu, and sends external
+ * Bridges shell events into the UI: reloads the data when the running timer
+ * changes, opens the routes picked in the app menu, and sends external
  * links to the default browser instead of navigating the app window away.
  * It also catches the app menu's keyboard shortcuts.
  */

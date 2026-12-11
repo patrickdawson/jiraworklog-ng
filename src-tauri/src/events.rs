@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 use specta::Type;
 use tauri_specta::Event;
 
-/// The timer was started or stopped outside the UI (tray); the UI reloads.
+/// The running timer changed, from the UI or the tray; the UI reloads.
 #[derive(Debug, Clone, Serialize, Deserialize, Type, Event)]
 pub struct TimerChanged;
 

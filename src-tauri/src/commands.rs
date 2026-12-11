@@ -25,6 +25,7 @@ use rusqlite::Connection;
 use tauri::{AppHandle, Manager, State};
 use tauri_plugin_dialog::DialogExt;
 
+use crate::running;
 use crate::state::{CommandError, CommandResult, Db, ForceBooking};
 use crate::window;
 
@@ -119,34 +120,38 @@ pub fn group_entries(
 #[tauri::command]
 #[specta::specta]
 pub fn start_timer(
+    app: AppHandle,
     db: State<'_, Db>,
     description: String,
     is_allgemeines: bool,
     category: Option<AllgemeinesCategory>,
     project_id: Option<String>,
 ) -> CommandResult<StartTimerResult> {
-    Ok(timer::start(
-        &mut db.lock(),
+    Ok(running::start(
+        &db,
+        &app,
         &description,
         is_allgemeines,
         category,
         project_id.as_deref(),
-        Utc::now(),
-        &Local,
     )?)
 }
 
 #[tauri::command]
 #[specta::specta]
-pub fn stop_timer(db: State<'_, Db>) -> CommandResult<StopTimerResult> {
-    Ok(timer::stop(&db.lock(), Utc::now(), &Local)?)
+pub fn stop_timer(app: AppHandle, db: State<'_, Db>) -> CommandResult<StopTimerResult> {
+    Ok(running::stop(&db, &app)?)
 }
 
 /// Changes one field of the running timer.
 #[tauri::command]
 #[specta::specta]
-pub fn update_running(db: State<'_, Db>, patch: RunningPatch) -> CommandResult<()> {
-    Ok(timer::patch_running(&db.lock(), &patch, Utc::now())?)
+pub fn update_running(
+    app: AppHandle,
+    db: State<'_, Db>,
+    patch: RunningPatch,
+) -> CommandResult<()> {
+    Ok(running::patch(&db, &app, &patch)?)
 }
 
 // ── Entries ─────────────────────────────────────────────────────────────────

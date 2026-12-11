@@ -19,7 +19,7 @@ function subscribe(listen: () => Promise<() => void>): Unsubscribe {
 }
 
 export const desktop = {
-  /** The timer was started or stopped from the tray. */
+  /** The running timer changed, from the UI or the tray. */
   onTimerChanged(callback: () => void): Unsubscribe {
     return subscribe(() => events.timerChanged.listen(() => callback()));
   },

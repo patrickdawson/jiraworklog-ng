@@ -4,6 +4,7 @@ mod e2e;
 mod events;
 mod menu;
 mod power;
+mod running;
 mod state;
 mod tray;
 pub mod upgrade;
