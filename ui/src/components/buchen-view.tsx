@@ -10,11 +10,6 @@ import {
   stopTimer,
   submitAllOpenToJira,
   submitDayToJira,
-  updateRunningAllgemeines,
-  updateRunningCategory,
-  updateRunningDescription,
-  updateRunningProject,
-  updateRunningStartedAt,
   type DayBookingPlan,
   type SubmitResult,
 } from "@/lib/actions";
@@ -43,6 +38,7 @@ import {
   type RecentEntry,
 } from "@/lib/entries";
 import { resolveProject, useProjectSettings } from "@/lib/projects";
+import * as timer from "@/lib/timer";
 import { DescriptionCombobox } from "@/components/description-combobox";
 import { GroupColorPicker } from "@/components/group-color-picker";
 import { IssueKeyLink } from "@/components/issue-key-link";
@@ -594,30 +590,39 @@ function TimerCard({
     }
   }
 
+  async function patchRunning(p: timer.RunningPatch) {
+    const { warning } = await timer.patch(p);
+    if (warning) onToast(warning);
+  }
+
   async function flushDescription() {
     if (running && draft !== running.description) {
-      await updateRunningDescription(draft);
+      await patchRunning({ kind: "description", description: draft });
     }
   }
 
   async function toggleAllgemeines(next: boolean) {
     setAllgemeines(next);
     if (running) {
-      await updateRunningAllgemeines(next, next ? category : null);
+      await patchRunning({
+        kind: "allgemeines",
+        isAllgemeines: next,
+        category: next ? category : null,
+      });
     }
   }
 
   async function changeCategory(next: AllgemeinesCategory) {
     setCategory(next);
     if (running && allgemeines) {
-      await updateRunningCategory(next);
+      await patchRunning({ kind: "category", category: next });
     }
   }
 
   async function changeProject(next: string | null) {
     setProjectId(next);
     if (running) {
-      await updateRunningProject(next);
+      await patchRunning({ kind: "project", projectId: next });
     }
   }
 
@@ -642,10 +647,7 @@ function TimerCard({
       setEditStart(false);
       return;
     }
-    const res = await updateRunningStartedAt(iso);
-    if (!res.ok) {
-      onToast(res.message ?? "Startzeit konnte nicht geändert werden.");
-    }
+    await patchRunning({ kind: "startedAt", startedAt: iso });
     setEditStart(false);
   }
 

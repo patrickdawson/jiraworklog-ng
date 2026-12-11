@@ -2,12 +2,9 @@
 // version can bind keyboard shortcuts to ids without touching the palette.
 import type { AllgemeinesCategory, RunningEntry_Serialize } from "@/bindings";
 import { DEFAULT_CATEGORY } from "@/components/entry-dialogs";
-import {
-  startTimer,
-  stopTimer,
-  updateRunningAllgemeines,
-} from "@/lib/actions";
+import { startTimer, stopTimer } from "@/lib/actions";
 import type { RecentEntry } from "@/lib/entries";
+import * as timer from "@/lib/timer";
 
 export type BuchenDialog = "manual" | "jira-all";
 
@@ -54,6 +51,17 @@ export async function startAndReport(
   const r = await startTimer(description, isAllgemeines, category, projectId);
   if (r.previousDiscarded) ctx.toast(DISCARDED_PREVIOUS, "warn");
   else ctx.toast(`Gestartet: ${description || "(ohne Beschreibung)"}`);
+}
+
+/** Changes the running timer and confirms it, or shows why it failed. */
+export async function patchAndReport(
+  ctx: PaletteContext,
+  p: timer.RunningPatch,
+  done: string,
+): Promise<void> {
+  const { warning } = await timer.patch(p);
+  if (warning) ctx.toast(warning, "warn");
+  else ctx.toast(done);
 }
 
 /** Continues a recent entry, like picking it in the timer card. */
@@ -116,8 +124,15 @@ export const PALETTE_ACTIONS: PaletteAction[] = [
     when: (ctx) => ctx.running !== null,
     run: async (ctx) => {
       const next = !ctx.running!.isAllgemeines;
-      await updateRunningAllgemeines(next, next ? (ctx.running!.category ?? DEFAULT_CATEGORY) : null);
-      ctx.toast(next ? "Als Allgemein gespeichert" : "Nicht mehr als Allgemein gespeichert");
+      await patchAndReport(
+        ctx,
+        {
+          kind: "allgemeines",
+          isAllgemeines: next,
+          category: next ? (ctx.running!.category ?? DEFAULT_CATEGORY) : null,
+        },
+        next ? "Als Allgemein gespeichert" : "Nicht mehr als Allgemein gespeichert",
+      );
     },
   },
   {

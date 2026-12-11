@@ -4,7 +4,6 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { useLocation, useNavigate } from "react-router";
 import { commands, type AllgemeinesCategory } from "@/bindings";
 import { useToast } from "@/components/toast";
-import { updateRunningCategory, updateRunningDescription, updateRunningProject } from "@/lib/actions";
 import { ALLGEMEINES_CATEGORIES } from "@/lib/categories";
 import { guardedNavigate } from "@/lib/navigation";
 import { resolveProject, useProjectSettings } from "@/lib/projects";
@@ -15,6 +14,7 @@ import {
   GROUP_RUNNING,
   GROUP_TIMER,
   PALETTE_ACTIONS,
+  patchAndReport,
   startAndReport,
   startRecent,
   type BuchenDialog,
@@ -236,8 +236,7 @@ function Palette({ onClose }: { onClose: () => void }) {
                 onSelect={() => {
                   const text = search;
                   void run(async () => {
-                    await updateRunningDescription(text);
-                    toast("Beschreibung geändert");
+                    await patchAndReport(ctx, { kind: "description", description: text }, "Beschreibung geändert");
                   });
                 }}
               >
@@ -257,8 +256,7 @@ function Palette({ onClose }: { onClose: () => void }) {
                     hint={running?.category === c ? "aktuell" : undefined}
                     onSelect={() =>
                       run(async () => {
-                        await updateRunningCategory(c);
-                        toast(`Kategorie: ${c}`);
+                        await patchAndReport(ctx, { kind: "category", category: c }, `Kategorie: ${c}`);
                       })
                     }
                   >
@@ -279,8 +277,7 @@ function Palette({ onClose }: { onClose: () => void }) {
                   hint={running?.projectId == null ? "aktuell" : undefined}
                   onSelect={() =>
                     run(async () => {
-                      await updateRunningProject(null);
-                      toast("Projekt: automatisch");
+                      await patchAndReport(ctx, { kind: "project", projectId: null }, "Projekt: automatisch");
                     })
                   }
                 >
@@ -294,8 +291,7 @@ function Palette({ onClose }: { onClose: () => void }) {
                     hint={running?.projectId === p.id ? "aktuell" : undefined}
                     onSelect={() =>
                       run(async () => {
-                        await updateRunningProject(p.id);
-                        toast(`Projekt: ${p.name}`);
+                        await patchAndReport(ctx, { kind: "project", projectId: p.id }, `Projekt: ${p.name}`);
                       })
                     }
                   >

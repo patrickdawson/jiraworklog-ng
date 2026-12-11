@@ -26,13 +26,8 @@ export const commands = {
 	/**  Stops any running timer, then starts a new one. */
 	startTimer: (description: string, isAllgemeines: boolean, category: AllgemeinesCategory | null, projectId: string | null) => typedError<StartTimerResult, CommandError>(__TAURI_INVOKE("start_timer", { description, isAllgemeines, category, projectId })),
 	stopTimer: () => typedError<StopTimerResult, CommandError>(__TAURI_INVOKE("stop_timer")),
-	updateRunningDescription: (description: string) => typedError<null, CommandError>(__TAURI_INVOKE("update_running_description", { description })),
-	updateRunningAllgemeines: (isAllgemeines: boolean, category: AllgemeinesCategory | null) => typedError<null, CommandError>(__TAURI_INVOKE("update_running_allgemeines", { isAllgemeines, category })),
-	updateRunningCategory: (category: AllgemeinesCategory) => typedError<null, CommandError>(__TAURI_INVOKE("update_running_category", { category })),
-	/**  Picks the Axapta project of the running timer; `None` = automatic. */
-	updateRunningProject: (projectId: string | null) => typedError<null, CommandError>(__TAURI_INVOKE("update_running_project", { projectId })),
-	/**  Back-dates the running timer. */
-	updateRunningStartedAt: (startedAt: string) => typedError<null, CommandError>(__TAURI_INVOKE("update_running_started_at", { startedAt })),
+	/**  Changes one field of the running timer. */
+	updateRunning: (patch: RunningPatch_Deserialize) => typedError<null, CommandError>(__TAURI_INVOKE("update_running", { patch })),
 	createManualEntry: (input: EntryInput_Deserialize) => typedError<null, CommandError>(__TAURI_INVOKE("create_manual_entry", { input })),
 	updateEntry: (id: number, input: EntryInput_Deserialize) => typedError<null, CommandError>(__TAURI_INVOKE("update_entry", { id, input })),
 	/**  Same text, flag and category for several entries (a Buchen group). */
@@ -729,6 +724,27 @@ export type RunningEntry_Serialize = {
 	category: AllgemeinesCategory | null,
 	projectId: string | null,
 };
+
+/**  One change to the running timer, from the timer card or the command palette. */
+export type RunningPatch = RunningPatch_Serialize | RunningPatch_Deserialize;
+
+/**  One change to the running timer, from the timer card or the command palette. */
+export type RunningPatch_Deserialize = { kind: "description"; description: string } | 
+/**  On assigns the (default) category, off clears it. */
+{ kind: "allgemeines"; isAllgemeines: boolean; category?: AllgemeinesCategory | null } | { kind: "category"; category: AllgemeinesCategory } | 
+/**  The Axapta project; `None` = automatic. */
+{ kind: "project"; projectId?: string | null } | 
+/**  Back-dates the running timer; must lie in the past. */
+{ kind: "startedAt"; startedAt: string };
+
+/**  One change to the running timer, from the timer card or the command palette. */
+export type RunningPatch_Serialize = { kind: "description"; description: string } | 
+/**  On assigns the (default) category, off clears it. */
+{ kind: "allgemeines"; isAllgemeines: boolean; category: AllgemeinesCategory | null } | { kind: "category"; category: AllgemeinesCategory } | 
+/**  The Axapta project; `None` = automatic. */
+{ kind: "project"; projectId: string | null } | 
+/**  Back-dates the running timer; must lie in the past. */
+{ kind: "startedAt"; startedAt: string };
 
 /**  The stored settings: the editable values plus when they last changed. */
 export type Settings = Settings_Serialize | Settings_Deserialize;

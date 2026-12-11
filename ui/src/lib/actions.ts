@@ -50,30 +50,6 @@ export function stopTimer(): Promise<StopTimerResult> {
   return unwrap(commands.stopTimer());
 }
 
-export async function updateRunningDescription(description: string): Promise<void> {
-  await unwrap(commands.updateRunningDescription(description ?? ""));
-}
-
-export async function updateRunningAllgemeines(
-  isAllgemeines: boolean,
-  category: AllgemeinesCategory | null = null,
-): Promise<void> {
-  await unwrap(commands.updateRunningAllgemeines(isAllgemeines, category));
-}
-
-export async function updateRunningCategory(category: AllgemeinesCategory): Promise<void> {
-  await unwrap(commands.updateRunningCategory(category));
-}
-
-/** `null` = assign the project automatically. */
-export async function updateRunningProject(projectId: string | null): Promise<void> {
-  await unwrap(commands.updateRunningProject(projectId));
-}
-
-export function updateRunningStartedAt(startedAtIso: string): Promise<ActionResult> {
-  return toActionResult(commands.updateRunningStartedAt(startedAtIso));
-}
-
 // ── Away ────────────────────────────────────────────────────────────────────
 
 export type { AwayCheck };
