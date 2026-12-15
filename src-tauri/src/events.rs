@@ -32,3 +32,7 @@ pub struct AwayEnded(pub AwayPeriod);
 /// The app menu asks the UI to open a route, e.g. `/hilfe`.
 #[derive(Debug, Clone, Serialize, Deserialize, Type, Event)]
 pub struct Navigate(pub String);
+
+/// The compact mode was turned on (`true`) or off; the UI switches layout.
+#[derive(Debug, Clone, Serialize, Deserialize, Type, Event)]
+pub struct CompactChanged(pub bool);

@@ -71,6 +71,12 @@ pub fn build(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
         &item(app, "zoom-out", "Verkleinern", Some("CmdOrCtrl+-"))?,
         &PredefinedMenuItem::separator(app)?,
         &item(app, "fullscreen", "Vollbild", Some("F11"))?,
+        &item(
+            app,
+            "compact",
+            "Kompaktansicht",
+            Some("CmdOrCtrl+Shift+K"),
+        )?,
     ])?;
     let hilfe = Submenu::with_items(
         app,
@@ -124,6 +130,7 @@ pub fn on_menu_event(app: &AppHandle, id: &str) -> bool {
                 let _ = w.set_fullscreen(!on);
             }
         }
+        "compact" => crate::compact::toggle(app),
         "help" => open_route(app, "/hilfe"),
         "whats-new" => open_route(app, "/hilfe/neu"),
         "open-data-dir" => {
@@ -140,8 +147,9 @@ pub fn on_menu_event(app: &AppHandle, id: &str) -> bool {
     true
 }
 
-/// Shows the window and asks the UI to open a route.
+/// Shows the full window and asks the UI to open a route.
 fn open_route(app: &AppHandle, path: &str) {
+    crate::compact::leave(app);
     window::show(app);
     let _ = Navigate(path.into()).emit(app);
 }

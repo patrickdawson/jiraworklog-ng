@@ -491,18 +491,21 @@ function TodayKpis({
 
 // ────────────────────────── Timer card ──────────────────────────
 
-function TimerCard({
+export function TimerCard({
   running,
   breaks,
   autoPauseEnabled,
   recents,
   onToast,
+  compact = false,
 }: {
   running: BuchenData["running"];
   breaks: BreakWindow[];
   autoPauseEnabled: boolean;
   recents: RecentEntry[];
   onToast: (msg: string) => void;
+  /** The narrow layout of the compact mode: the clock beside the button, the text below. */
+  compact?: boolean;
 }) {
   const runningSeconds = useRunningSeconds(running, breaks, autoPauseEnabled);
   const [draft, setDraft] = useState(running?.description ?? "");
@@ -639,63 +642,87 @@ function TimerCard({
     setEditStart(false);
   }
 
+  const playButton = (
+    <button
+      type="button"
+      onClick={running ? onStop : onStart}
+      disabled={pending}
+      className="flex h-[52px] w-[52px] flex-shrink-0 items-center justify-center rounded-full text-white transition-opacity disabled:opacity-60"
+      style={{
+        background: running ? "var(--neg)" : "var(--accent)",
+      }}
+      aria-label={running ? "Timer stoppen" : "Timer starten"}
+    >
+      {running ? (
+        <svg
+          viewBox="0 0 24 24"
+          fill="currentColor"
+          className="h-[20px] w-[20px]"
+        >
+          <rect x="6" y="6" width="12" height="12" rx="2" />
+        </svg>
+      ) : (
+        <svg
+          viewBox="0 0 24 24"
+          fill="currentColor"
+          className="h-[20px] w-[20px]"
+        >
+          <path d="M8 5v14l11-7z" />
+        </svg>
+      )}
+    </button>
+  );
+
+  const description = (
+    <DescriptionCombobox
+      value={draft}
+      onChange={setDraft}
+      onCommit={flushDescription}
+      onEnter={() => {
+        if (running) flushDescription();
+        else onStart();
+      }}
+      onPick={pickRecent}
+      recents={recents}
+      optionTitle="Mit gleicher Beschreibung neu starten"
+      placeholder={
+        allgemeines
+          ? "Worklogtext für Allgemeines"
+          : "Woran arbeitest du?  ·  Format: Merksatz  TXR-1234  Worklogtext"
+      }
+    />
+  );
+
+  const clock = (
+    <div
+      className={
+        compact
+          ? "num flex-1 text-right text-[24px] font-bold tabular-nums"
+          : "num text-[28px] font-bold tabular-nums min-w-[150px] text-center"
+      }
+      style={{ color: running ? "var(--accent)" : "var(--text-3)" }}
+    >
+      {formatHms(running ? runningSeconds : 0)}
+    </div>
+  );
+
   return (
     <Card>
-      <div className="flex items-center gap-4">
-        <button
-          type="button"
-          onClick={running ? onStop : onStart}
-          disabled={pending}
-          className="flex h-[52px] w-[52px] flex-shrink-0 items-center justify-center rounded-full text-white transition-opacity disabled:opacity-60"
-          style={{
-            background: running ? "var(--neg)" : "var(--accent)",
-          }}
-          aria-label={running ? "Timer stoppen" : "Timer starten"}
-        >
-          {running ? (
-            <svg
-              viewBox="0 0 24 24"
-              fill="currentColor"
-              className="h-[20px] w-[20px]"
-            >
-              <rect x="6" y="6" width="12" height="12" rx="2" />
-            </svg>
-          ) : (
-            <svg
-              viewBox="0 0 24 24"
-              fill="currentColor"
-              className="h-[20px] w-[20px]"
-            >
-              <path d="M8 5v14l11-7z" />
-            </svg>
-          )}
-        </button>
-
-        <DescriptionCombobox
-          value={draft}
-          onChange={setDraft}
-          onCommit={flushDescription}
-          onEnter={() => {
-            if (running) flushDescription();
-            else onStart();
-          }}
-          onPick={pickRecent}
-          recents={recents}
-          optionTitle="Mit gleicher Beschreibung neu starten"
-          placeholder={
-            allgemeines
-              ? "Worklogtext für Allgemeines"
-              : "Woran arbeitest du?  ·  Format: Merksatz  TXR-1234  Worklogtext"
-          }
-        />
-
-        <div
-          className="num text-[28px] font-bold tabular-nums min-w-[150px] text-center"
-          style={{ color: running ? "var(--accent)" : "var(--text-3)" }}
-        >
-          {formatHms(running ? runningSeconds : 0)}
+      {compact ? (
+        <>
+          <div className="flex items-center gap-3">
+            {playButton}
+            {clock}
+          </div>
+          <div className="mt-3 flex">{description}</div>
+        </>
+      ) : (
+        <div className="flex items-center gap-4">
+          {playButton}
+          {description}
+          {clock}
         </div>
-      </div>
+      )}
       {running && (
         <div className="mt-3 flex items-center gap-2 text-[13px]">
           <span style={{ color: "var(--text-2)" }}>Gestartet</span>

@@ -5,6 +5,7 @@ import { useLocation, useNavigate } from "react-router";
 import { commands, type AllgemeinesCategory } from "@/bindings";
 import { useToast } from "@/components/toast";
 import { ALLGEMEINES_CATEGORIES } from "@/lib/categories";
+import { toggleCompactMode, useCompactMode } from "@/lib/compact";
 import { guardedNavigate } from "@/lib/navigation";
 import { resolveProject, useProjectSettings } from "@/lib/projects";
 import { orThrow } from "@/lib/query";
@@ -13,6 +14,7 @@ import {
   GROUP_RECENTS,
   GROUP_RUNNING,
   GROUP_TIMER,
+  GROUP_VIEW,
   PALETTE_ACTIONS,
   patchAndReport,
   startAndReport,
@@ -25,7 +27,7 @@ import {
 /** Must match DEFAULT_HISTORY_DAYS: shares the Buchen page's cached query. */
 const HISTORY_DAYS = 30;
 
-const GROUP_ORDER = [GROUP_TIMER, GROUP_RUNNING, GROUP_BUCHEN];
+const GROUP_ORDER = [GROUP_TIMER, GROUP_RUNNING, GROUP_BUCHEN, GROUP_VIEW];
 
 const PAGE_PLACEHOLDER: Record<SubPage | "main", string> = {
   main: "Aktion suchen oder Text eingeben, um einen Timer zu starten…",
@@ -83,6 +85,7 @@ function Palette({ onClose }: { onClose: () => void }) {
   const navigate = useNavigate();
   const location = useLocation();
   const settings = useProjectSettings();
+  const compact = useCompactMode();
   const buchen = useQuery({
     queryKey: ["buchen", HISTORY_DAYS],
     queryFn: () => orThrow(commands.buchenData(HISTORY_DAYS)),
@@ -99,6 +102,8 @@ function Palette({ onClose }: { onClose: () => void }) {
     const params = new URLSearchParams(location.pathname === "/" ? location.search : "");
     params.set("open", dialog);
     guardedNavigate(navigate, `/?${params}`);
+    // The dialogs live on the Buchen page, which needs the full window.
+    if (compact) void toggleCompactMode();
   }
 
   const ctx: PaletteContext = {

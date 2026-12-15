@@ -46,6 +46,10 @@ export const commands = {
 	resolveAwayTime: (input: ResolveAwayInput) => typedError<null, CommandError>(__TAURI_INVOKE("resolve_away_time", { input })),
 	/**  Brings the window to the front, also out of the tray. */
 	showWindow: () => __TAURI_INVOKE<void>("show_window"),
+	/**  Whether the compact mode is on. */
+	getCompactMode: () => __TAURI_INVOKE<boolean>("get_compact_mode"),
+	/**  Turns the compact mode on or off. */
+	toggleCompactMode: () => __TAURI_INVOKE<void>("toggle_compact_mode"),
 	/**
 	 *  Runs an app menu entry by id, for its keyboard shortcut. WebView2 keeps
 	 *  the keys while the page has focus, so the menu's own accelerators never
@@ -89,6 +93,7 @@ export const commands = {
 /** Events */
 export const events = {
 	awayEnded: makeEvent<AwayEnded, AwayEnded>("away-ended"),
+	compactChanged: makeEvent<CompactChanged, CompactChanged>("compact-changed"),
 	navigate: makeEvent<Navigate, Navigate>("navigate"),
 	timerChanged: makeEvent<TimerChanged_Serialize, TimerChanged_Deserialize>("timer-changed"),
 };
@@ -298,6 +303,9 @@ export type CleanupResult_Serialize = {
 
 /**  Error type of every command. It reaches the UI as a plain string. */
 export type CommandError = string;
+
+/**  The compact mode was turned on (`true`) or off; the UI switches layout. */
+export type CompactChanged = boolean;
 
 /**  The unsaved values of the settings form for "Verbindung testen". */
 export type ConnectionTestInput = ConnectionTestInput_Serialize | ConnectionTestInput_Deserialize;
