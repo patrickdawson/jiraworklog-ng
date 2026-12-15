@@ -7,6 +7,8 @@ Die Versionen folgen [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-15
+
 ### Hinzugefügt
 - Kompaktansicht: Strg+Umschalt+K, „Ansicht → Kompaktansicht“ oder die Befehlspalette verkleinern das Fenster auf den Timer und die letzten fünf Einträge. Das kleine Fenster bleibt über anderen Fenstern. Ein Klick auf einen Eintrag startet ihn neu. „Volle Ansicht“ oder dasselbe Tastenkürzel holen das große Fenster zurück. Die App merkt sich die Kompaktansicht samt Größe und Position auch über einen Neustart. Das kleine Fenster lässt sich nicht maximieren und nicht auf Vollbild stellen; ein maximiertes oder Vollbild-Fenster kommt so zurück.
 
