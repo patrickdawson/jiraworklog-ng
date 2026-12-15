@@ -32,7 +32,8 @@ export function CompactView() {
 
   return (
     <NowProvider active={running !== null}>
-      <main className="flex flex-col gap-3 p-3">
+      {/* The window's height; only the list scrolls, so the button stays in view. */}
+      <main className="flex h-screen flex-col gap-3 p-3">
         <TimerCard
           compact
           running={running}
@@ -42,7 +43,7 @@ export function CompactView() {
           onToast={(msg) => toast(msg, "warn")}
         />
         {recents.length > 0 && (
-          <Card padded={false}>
+          <Card padded={false} className="min-h-0 overflow-y-auto">
             <div
               className="px-4 pt-3 pb-1 text-[12px] font-medium"
               style={{ color: "var(--text-2)" }}

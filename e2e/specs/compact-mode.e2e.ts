@@ -135,4 +135,19 @@ describe("compact mode", () => {
     await expect(heading()).toBeVisible();
     await expect.poll(fullscreen).toBe(true);
   });
+
+  it("compact — a small window scrolls the list and keeps the button in view", async () => {
+    await page.goto("/");
+    await page.menuClick("compact");
+    await expect(recentsList()).toBeVisible();
+    await page.setViewportSize({ width: 360, height: 300 });
+
+    const inView = await browser.execute(String.raw`
+      const button = [...document.querySelectorAll("button")]
+        .find((b) => b.textContent === "Volle Ansicht");
+      return button.getBoundingClientRect().bottom <= innerHeight
+        && document.documentElement.scrollHeight <= innerHeight;
+    `);
+    expect(inView).toBe(true);
+  });
 });
