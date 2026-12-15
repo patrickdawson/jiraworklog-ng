@@ -546,6 +546,17 @@ export function HilfePage() {
               nach vorne.
             </li>
             <li>
+              <b>Kompaktansicht</b> — <Kbd>Strg</Kbd>+<Kbd>Umschalt</Kbd>+
+              <Kbd>K</Kbd> verkleinert das Fenster auf den Timer und die
+              letzten fünf Einträge. Es bleibt dann über anderen Fenstern. Ein
+              Klick auf einen Eintrag startet ihn neu. Dasselbe Kürzel,{" "}
+              <Ui>Ansicht</Ui> → <Ui>Kompaktansicht</Ui>, die{" "}
+              <SectionLink id="befehlspalette">Befehlspalette</SectionLink>{" "}
+              oder <Ui>Volle Ansicht</Ui> holen das große Fenster zurück. Die
+              App merkt sich Modus, Größe und Position auch über einen
+              Neustart.
+            </li>
+            <li>
               <b>Installieren und aktualisieren</b> — Eine neue Version
               installierst du einfach über die alte. Eine ältere
               Electron-Version (bis 0.8.0) beendet und entfernt der Installer
@@ -559,7 +570,8 @@ export function HilfePage() {
             <li>
               <b>Tastenkürzel</b> — <Kbd>Strg</Kbd>+<Kbd>P</Kbd> öffnet die{" "}
               <SectionLink id="befehlspalette">Befehlspalette</SectionLink>,{" "}
-              <Kbd>Strg</Kbd>+<Kbd>W</Kbd> schließt das
+              <Kbd>Strg</Kbd>+<Kbd>Umschalt</Kbd>+<Kbd>K</Kbd> schaltet die
+              Kompaktansicht, <Kbd>Strg</Kbd>+<Kbd>W</Kbd> schließt das
               Fenster in den Tray, <Kbd>Strg</Kbd>+<Kbd>Q</Kbd> beendet die App.{" "}
               <Kbd>Strg</Kbd>+<Kbd>+</Kbd>/<Kbd>-</Kbd>/<Kbd>0</Kbd> zoomt,{" "}
               <Kbd>F11</Kbd> schaltet Vollbild.

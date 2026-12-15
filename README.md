@@ -90,10 +90,11 @@ Eine lokale App zum Erfassen von Arbeitszeiten und direkten Buchen als Worklogs 
 - **Installer** — Installiert die App pro Benutzer nach `%LOCALAPPDATA%\JiraWorklog` (NSIS, kein Admin nötig). Eine neue Version installierst du einfach über die alte.
 - **Umstieg von der Electron-Version** — Der Installer beendet und deinstalliert die alte Version (bis 0.8.0) selbst. Daten und Einstellungen bleiben, die Datenbank wird vorher gesichert (`jiraworklog.db.backup-electron-…`). War Autostart an, bleibt er an. Startmenü- und Desktop-Verknüpfung heißen wie vorher.
 - **System-Tray** — Tray-Icon mit laufendem Timer. Timer stoppen, einen der letzten zehn Einträge unter „Zuletzt verwendet“ neu starten, Fenster zeigen oder beenden direkt aus dem Tray. Verwirft der Tray dabei einen Eintrag unter einer Minute, meldet das Fenster es.
+- **Kompaktansicht (Strg+Umschalt+K)** — Verkleinert das Fenster auf den Timer und die letzten fünf Einträge, immer im Vordergrund. Ein Klick auf einen Eintrag startet ihn neu. Umschalten auch über „Ansicht → Kompaktansicht“, die Befehlspalette oder „Volle Ansicht“. Modus, Größe und Position bleiben über einen Neustart erhalten.
 - **Schließen = Minimieren** — Das Fenster geht in den Tray, der Timer läuft weiter
 - **Autostart** — Optional beim Windows-Anmelden starten, mit geöffnetem Fenster
 - **Nur eine Instanz** — Ein zweiter Start holt das vorhandene Fenster nach vorne
-- **Deutsches Menü** — Datei, Bearbeiten, Ansicht, Hilfe. Unter „Hilfe“: Anleitung (F1), Was ist neu, Datenordner öffnen, Über JiraWorklog. Tastenkürzel: Strg+P Befehlspalette, Strg+W Fenster schließen, Strg+Q Beenden, Strg+Plus/Minus/0 Zoom, F11 Vollbild
+- **Deutsches Menü** — Datei, Bearbeiten, Ansicht, Hilfe. Unter „Hilfe“: Anleitung (F1), Was ist neu, Datenordner öffnen, Über JiraWorklog. Tastenkürzel: Strg+P Befehlspalette, Strg+Umschalt+K Kompaktansicht, Strg+W Fenster schließen, Strg+Q Beenden, Strg+Plus/Minus/0 Zoom, F11 Vollbild
 
 ### Hilfe in der App
 - **Anleitung** — Seite „Hilfe“ in der Seitenleiste mit Schritt-für-Schritt-Erklärungen
