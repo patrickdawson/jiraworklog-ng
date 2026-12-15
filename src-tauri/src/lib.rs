@@ -50,6 +50,7 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             commands::show_window,
             commands::get_compact_mode,
             commands::toggle_compact_mode,
+            commands::leave_compact_mode,
             commands::run_menu_shortcut,
             commands::get_auto_launch,
             commands::set_auto_launch,

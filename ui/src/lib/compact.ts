@@ -21,3 +21,8 @@ export function useCompactMode(): boolean {
 export function toggleCompactMode(): Promise<void> {
   return commands.toggleCompactMode();
 }
+
+/** Back to the full window; safe to call twice or when already full. */
+export function leaveCompactMode(): Promise<void> {
+  return commands.leaveCompactMode();
+}

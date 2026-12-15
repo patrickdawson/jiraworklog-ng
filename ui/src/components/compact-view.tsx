@@ -6,7 +6,7 @@ import { Button } from "@/components/entry-dialogs";
 import { NowProvider } from "@/components/now-context";
 import { useToast } from "@/components/toast";
 import { Card } from "@/components/ui";
-import { toggleCompactMode } from "@/lib/compact";
+import { leaveCompactMode } from "@/lib/compact";
 import type { RecentEntry } from "@/lib/entries";
 import { orThrow } from "@/lib/query";
 import * as timer from "@/lib/timer";
@@ -61,7 +61,7 @@ export function CompactView() {
           </Card>
         )}
         <div className="flex justify-end">
-          <Button onClick={() => void toggleCompactMode()}>Volle Ansicht</Button>
+          <Button onClick={() => void leaveCompactMode()}>Volle Ansicht</Button>
         </div>
       </main>
     </NowProvider>

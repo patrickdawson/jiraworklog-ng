@@ -104,6 +104,20 @@ describe("compact mode", () => {
     await expect(heading()).toBeVisible();
   });
 
+  it("compact — leaving twice stays in the full window", async () => {
+    await page.goto("/");
+    await page.menuClick("compact");
+    await expect(recentsList()).toBeVisible();
+
+    // A double-click on "Volle Ansicht" sends two leaves before the view goes.
+    await browser.execute(String.raw`
+      const invoke = window.__TAURI_INTERNALS__.invoke;
+      return Promise.all([invoke("leave_compact_mode"), invoke("leave_compact_mode")]);
+    `);
+    await expect(heading()).toBeVisible();
+    expect(await compactOn()).toBe(false);
+  });
+
   it("compact — F11 does nothing; a fullscreen window comes back fullscreen", async () => {
     await page.goto("/");
     await page.menuClick("fullscreen");

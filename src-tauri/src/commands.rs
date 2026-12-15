@@ -263,6 +263,13 @@ pub fn toggle_compact_mode(app: AppHandle) {
     crate::compact::toggle(&app);
 }
 
+/// Turns the compact mode off; does nothing when it is already off.
+#[tauri::command]
+#[specta::specta]
+pub fn leave_compact_mode(app: AppHandle) {
+    crate::compact::leave(&app);
+}
+
 /// Runs an app menu entry by id, for its keyboard shortcut. WebView2 keeps
 /// the keys while the page has focus, so the menu's own accelerators never
 /// fire; the UI catches the keys instead (`ui/src/lib/shortcuts.ts`).

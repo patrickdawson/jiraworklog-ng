@@ -5,7 +5,7 @@ import { useLocation, useNavigate } from "react-router";
 import { commands, type AllgemeinesCategory } from "@/bindings";
 import { useToast } from "@/components/toast";
 import { ALLGEMEINES_CATEGORIES } from "@/lib/categories";
-import { toggleCompactMode, useCompactMode } from "@/lib/compact";
+import { leaveCompactMode } from "@/lib/compact";
 import { guardedNavigate } from "@/lib/navigation";
 import { resolveProject, useProjectSettings } from "@/lib/projects";
 import { orThrow } from "@/lib/query";
@@ -85,7 +85,6 @@ function Palette({ onClose }: { onClose: () => void }) {
   const navigate = useNavigate();
   const location = useLocation();
   const settings = useProjectSettings();
-  const compact = useCompactMode();
   const buchen = useQuery({
     queryKey: ["buchen", HISTORY_DAYS],
     queryFn: () => orThrow(commands.buchenData(HISTORY_DAYS)),
@@ -103,7 +102,7 @@ function Palette({ onClose }: { onClose: () => void }) {
     params.set("open", dialog);
     guardedNavigate(navigate, `/?${params}`);
     // The dialogs live on the Buchen page, which needs the full window.
-    if (compact) void toggleCompactMode();
+    void leaveCompactMode();
   }
 
   const ctx: PaletteContext = {

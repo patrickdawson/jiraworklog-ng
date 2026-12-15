@@ -50,6 +50,8 @@ export const commands = {
 	getCompactMode: () => __TAURI_INVOKE<boolean>("get_compact_mode"),
 	/**  Turns the compact mode on or off. */
 	toggleCompactMode: () => __TAURI_INVOKE<void>("toggle_compact_mode"),
+	/**  Turns the compact mode off; does nothing when it is already off. */
+	leaveCompactMode: () => __TAURI_INVOKE<void>("leave_compact_mode"),
 	/**
 	 *  Runs an app menu entry by id, for its keyboard shortcut. WebView2 keeps
 	 *  the keys while the page has focus, so the menu's own accelerators never
