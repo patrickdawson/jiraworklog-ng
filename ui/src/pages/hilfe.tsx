@@ -554,7 +554,9 @@ export function HilfePage() {
               <SectionLink id="befehlspalette">Befehlspalette</SectionLink>{" "}
               oder <Ui>Volle Ansicht</Ui> holen das große Fenster zurück. Die
               App merkt sich Modus, Größe und Position auch über einen
-              Neustart.
+              Neustart. Das kleine Fenster lässt sich nicht maximieren und
+              nicht auf Vollbild stellen. War das große Fenster maximiert
+              oder im Vollbild, kommt es so zurück.
             </li>
             <li>
               <b>Installieren und aktualisieren</b> — Eine neue Version

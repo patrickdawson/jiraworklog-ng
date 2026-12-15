@@ -31,6 +31,10 @@ async function compactOn(): Promise<boolean> {
   )) as boolean;
 }
 
+async function fullscreen(): Promise<boolean | null> {
+  return (await page.appReport()).fullscreen;
+}
+
 async function runningRow() {
   return (await getEntries()).find((r) => r.endedAt === null);
 }
@@ -45,6 +49,8 @@ describe("compact mode", () => {
   afterEach(async () => {
     if (await compactOn()) await page.menuClick("compact");
     await expect.poll(compactOn).toBe(false);
+    if (await fullscreen()) await page.menuClick("fullscreen");
+    await expect.poll(fullscreen).toBe(false);
   });
 
   it("compact — palette turns it on: timer and five recents, smaller window", async () => {
@@ -96,5 +102,23 @@ describe("compact mode", () => {
 
     await page.getByRole("button", { name: "Volle Ansicht" }).click();
     await expect(heading()).toBeVisible();
+  });
+
+  it("compact — F11 does nothing; a fullscreen window comes back fullscreen", async () => {
+    await page.goto("/");
+    await page.menuClick("fullscreen");
+    await expect.poll(fullscreen).toBe(true);
+
+    await page.menuClick("compact");
+    await expect(recentsList()).toBeVisible();
+    await expect.poll(fullscreen).toBe(false);
+
+    await page.menuClick("fullscreen");
+    await browser.pause(500);
+    expect(await fullscreen()).toBe(false);
+
+    await page.menuClick("compact");
+    await expect(heading()).toBeVisible();
+    await expect.poll(fullscreen).toBe(true);
   });
 });

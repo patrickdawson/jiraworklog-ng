@@ -1,6 +1,7 @@
 //! The compact mode: a small, always-on-top window with only the timer and
-//! the last entries. Whether it is on and where the compact window sits
-//! survive a restart in `compact.json` next to the database.
+//! the last entries. Whether it is on, where the compact window sits and how
+//! the normal window looked survive a restart in `compact.json` next to the
+//! database.
 
 use std::path::PathBuf;
 use std::sync::{Mutex, MutexGuard};
@@ -31,11 +32,22 @@ pub struct Bounds {
     pub h: u32,
 }
 
+/// How the normal window looked before the compact mode, to go back to.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub enum Normal {
+    Bounds(Bounds),
+    Maximized,
+    Fullscreen,
+}
+
 /// What `compact.json` holds.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Serialize, Deserialize)]
 pub struct Saved {
     pub on: bool,
     pub bounds: Option<Bounds>,
+    /// Missing in files from before it was stored.
+    #[serde(default)]
+    pub normal: Option<Normal>,
 }
 
 impl Saved {
@@ -46,17 +58,10 @@ impl Saved {
     }
 }
 
-#[derive(Default)]
-struct CompactState {
-    saved: Saved,
-    /// The normal window's bounds, to go back to. In memory only.
-    normal: Option<Bounds>,
-}
-
-pub struct Compact(Mutex<CompactState>);
+pub struct Compact(Mutex<Saved>);
 
 impl Compact {
-    fn lock(&self) -> MutexGuard<'_, CompactState> {
+    fn lock(&self) -> MutexGuard<'_, Saved> {
         self.0.lock().unwrap_or_else(|e| e.into_inner())
     }
 }
@@ -115,10 +120,12 @@ fn apply_compact(w: &WebviewWindow, bounds: Option<Bounds>) {
     let _ = w.set_min_size(Some(COMPACT_MIN));
     place(w, bounds, COMPACT_SIZE);
     let _ = w.set_always_on_top(true);
+    // Title bar double-click and Win+Up would fill the screen, on top.
+    let _ = w.set_maximizable(false);
 }
 
 pub fn is_on(app: &AppHandle) -> bool {
-    app.state::<Compact>().lock().saved.on
+    app.state::<Compact>().lock().on
 }
 
 fn enter(app: &AppHandle) {
@@ -126,15 +133,19 @@ fn enter(app: &AppHandle) {
     let state = app.state::<Compact>();
     let bounds = {
         let mut s = state.lock();
-        if s.saved.on {
+        if s.on {
             return;
         }
-        // A maximised or fullscreen window has no normal bounds of its own.
-        let plain = !w.is_maximized().unwrap_or(false) && !w.is_fullscreen().unwrap_or(false);
-        s.normal = if plain { bounds_of(&w) } else { None };
-        s.saved.on = true;
-        save(&s.saved);
-        s.saved.bounds
+        s.normal = if w.is_fullscreen().unwrap_or(false) {
+            Some(Normal::Fullscreen)
+        } else if w.is_maximized().unwrap_or(false) {
+            Some(Normal::Maximized)
+        } else {
+            bounds_of(&w).map(Normal::Bounds)
+        };
+        s.on = true;
+        save(&s);
+        s.bounds
     };
     apply_compact(&w, bounds);
     let _ = CompactChanged(true).emit(app);
@@ -145,18 +156,36 @@ pub fn leave(app: &AppHandle) {
     let state = app.state::<Compact>();
     let normal = {
         let mut s = state.lock();
-        if !s.saved.on {
+        if !s.on {
             return;
         }
         // Off first: the move and resize below must not count as compact bounds.
-        s.saved.on = false;
-        save(&s.saved);
-        s.normal.take()
+        s.on = false;
+        let normal = s.normal.take();
+        save(&s);
+        normal
     };
     let _ = w.set_always_on_top(false);
+    let _ = w.set_maximizable(true);
+    let _ = w.set_fullscreen(false);
+    let _ = w.unmaximize();
     let _ = w.show_menu();
     let _ = w.set_min_size(Some(NORMAL_MIN));
-    place(&w, normal, NORMAL_SIZE);
+    match normal {
+        Some(Normal::Bounds(b)) => place(&w, Some(b), NORMAL_SIZE),
+        other => {
+            place(&w, None, NORMAL_SIZE);
+            match other {
+                Some(Normal::Maximized) => {
+                    let _ = w.maximize();
+                }
+                Some(Normal::Fullscreen) => {
+                    let _ = w.set_fullscreen(true);
+                }
+                _ => {}
+            }
+        }
+    }
     let _ = CompactChanged(false).emit(app);
 }
 
@@ -172,10 +201,7 @@ pub fn toggle(app: &AppHandle) {
 /// window before it first appears.
 pub fn init(app: &AppHandle) {
     let saved = Saved::parse(std::fs::read_to_string(path()).ok().as_deref());
-    app.manage(Compact(Mutex::new(CompactState {
-        saved,
-        normal: None,
-    })));
+    app.manage(Compact(Mutex::new(saved)));
     if saved.on {
         if let Some(w) = window::main_window(app) {
             apply_compact(&w, saved.bounds);
@@ -186,19 +212,24 @@ pub fn init(app: &AppHandle) {
 /// The window moved or changed size; remembered while compact.
 pub fn on_moved_or_resized(app: &AppHandle) {
     let Some(w) = window::main_window(app) else { return };
-    // Minimised or hidden windows report odd sizes and positions.
-    if w.is_minimized().unwrap_or(true) || !w.is_visible().unwrap_or(false) {
+    // Minimised or hidden windows report odd sizes and positions, and a
+    // maximised or fullscreen one is not the compact window's own size.
+    if w.is_minimized().unwrap_or(true)
+        || !w.is_visible().unwrap_or(false)
+        || w.is_maximized().unwrap_or(true)
+        || w.is_fullscreen().unwrap_or(true)
+    {
         return;
     }
     let Some(state) = app.try_state::<Compact>() else { return };
     let mut s = state.lock();
-    if !s.saved.on {
+    if !s.on {
         return;
     }
     let Some(b) = bounds_of(&w).filter(|b| b.w > 0 && b.h > 0) else { return };
-    if s.saved.bounds != Some(b) {
-        s.saved.bounds = Some(b);
-        save(&s.saved);
+    if s.bounds != Some(b) {
+        s.bounds = Some(b);
+        save(&s);
     }
 }
 
@@ -215,17 +246,26 @@ mod tests {
 
     #[test]
     fn saved_state_round_trips() {
-        let saved = Saved {
-            on: true,
-            bounds: Some(Bounds {
-                x: -1200,
-                y: 40,
-                w: 400,
-                h: 480,
-            }),
+        let bounds = Bounds {
+            x: -1200,
+            y: 40,
+            w: 400,
+            h: 480,
         };
-        let text = serde_json::to_string(&saved).unwrap();
-        assert_eq!(Saved::parse(Some(&text)), saved);
+        for normal in [
+            None,
+            Some(Normal::Bounds(bounds)),
+            Some(Normal::Maximized),
+            Some(Normal::Fullscreen),
+        ] {
+            let saved = Saved {
+                on: true,
+                bounds: Some(bounds),
+                normal,
+            };
+            let text = serde_json::to_string(&saved).unwrap();
+            assert_eq!(Saved::parse(Some(&text)), saved);
+        }
     }
 
     #[test]
@@ -233,5 +273,6 @@ mod tests {
         let saved = Saved::parse(Some(r#"{"on":true,"bounds":null}"#));
         assert!(saved.on);
         assert_eq!(saved.bounds, None);
+        assert_eq!(saved.normal, None);
     }
 }

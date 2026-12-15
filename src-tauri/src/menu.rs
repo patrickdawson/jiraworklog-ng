@@ -125,7 +125,8 @@ pub fn on_menu_event(app: &AppHandle, id: &str) -> bool {
             }
         }
         "fullscreen" => {
-            if let Some(w) = &win {
+            // The compact window stays small.
+            if let Some(w) = win.as_ref().filter(|_| !crate::compact::is_on(app)) {
                 let on = w.is_fullscreen().unwrap_or(false);
                 let _ = w.set_fullscreen(!on);
             }
