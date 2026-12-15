@@ -39,6 +39,11 @@ export const desktop = {
     return subscribe(() => events.navigate.listen((e) => callback(e.payload)));
   },
 
+  /** The compact mode was turned on or off. */
+  onCompactChanged(callback: (on: boolean) => void): Unsubscribe {
+    return subscribe(() => events.compactChanged.listen((e) => callback(e.payload)));
+  },
+
   showWindow(): Promise<void> {
     return commands.showWindow();
   },

@@ -25,6 +25,8 @@ export function menuShortcut(e: KeyboardEvent): string | null {
       return "zoom-out";
     case "0":
       return "zoom-reset";
+    case "k":
+      return e.shiftKey ? "compact" : null;
     default:
       return null;
   }

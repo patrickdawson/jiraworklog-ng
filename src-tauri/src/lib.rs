@@ -1,4 +1,5 @@
 mod commands;
+mod compact;
 #[cfg(feature = "e2e")]
 mod e2e;
 mod events;
@@ -47,6 +48,9 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             commands::check_away_time,
             commands::resolve_away_time,
             commands::show_window,
+            commands::get_compact_mode,
+            commands::toggle_compact_mode,
+            commands::leave_compact_mode,
             commands::run_menu_shortcut,
             commands::get_auto_launch,
             commands::set_auto_launch,
@@ -64,7 +68,8 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
         .events(collect_events![
             events::TimerChanged,
             events::AwayEnded,
-            events::Navigate
+            events::Navigate,
+            events::CompactChanged
         ])
 }
 
@@ -148,6 +153,7 @@ pub fn run() {
             app.manage(Db::new(conn));
             app.manage(ForceBooking::default());
             app.manage(Zoom(std::sync::Mutex::new(menu::DEFAULT_ZOOM)));
+            compact::init(app.handle());
 
             tray::create(app.handle())?;
             power::start(app.handle().clone());
@@ -155,11 +161,15 @@ pub fn run() {
         })
         // Closing the window hides it to the tray; the timer keeps running.
         // Only "Beenden" (tray or menu) quits.
-        .on_window_event(|win, event| {
-            if let WindowEvent::CloseRequested { api, .. } = event {
+        .on_window_event(|win, event| match event {
+            WindowEvent::CloseRequested { api, .. } => {
                 api.prevent_close();
                 window::hide(win.app_handle());
             }
+            WindowEvent::Moved(_) | WindowEvent::Resized(_) => {
+                compact::on_moved_or_resized(win.app_handle());
+            }
+            _ => {}
         })
         // The window starts hidden (tauri.conf.json) and appears once the UI
         // has loaded, so the user never sees a blank frame.

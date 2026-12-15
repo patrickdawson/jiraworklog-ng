@@ -4,11 +4,13 @@ import { HashRouter, Route, Routes } from "react-router";
 import { commands } from "@/bindings";
 import { AwayDialog } from "@/components/away-dialog";
 import { CommandPalette } from "@/components/command-palette/command-palette";
+import { CompactView } from "@/components/compact-view";
 import { ConfirmProvider } from "@/components/confirm-dialog";
 import { DesktopBridge } from "@/components/desktop-bridge";
 import { JiraUrlProvider } from "@/components/issue-key-link";
 import { Sidebar } from "@/components/sidebar";
 import { ToastProvider } from "@/components/toast";
+import { useCompactMode } from "@/lib/compact";
 import { orThrow, queryClient } from "@/lib/query";
 import { AbwesenheitenPage } from "@/pages/abwesenheiten";
 import { AuswertungPage } from "@/pages/auswertung";
@@ -26,6 +28,7 @@ function Layout() {
   });
   const themeMode = settings.data?.themeMode ?? "system";
   const jiraUrl = settings.data?.jiraUrl ?? "";
+  const compact = useCompactMode();
 
   useEffect(() => {
     document.documentElement.dataset.theme = themeMode;
@@ -38,6 +41,9 @@ function Layout() {
       <CommandPalette />
       <AwayDialog />
       <JiraUrlProvider jiraUrl={jiraUrl}>
+        {compact ? (
+          <CompactView />
+        ) : (
         <div className="grid min-h-screen grid-cols-[232px_1fr]">
           <Sidebar />
           {/* clip, not hidden: hidden makes this a scroll container and breaks
@@ -54,6 +60,7 @@ function Layout() {
             </Routes>
           </div>
         </div>
+        )}
       </JiraUrlProvider>
       </ToastProvider>
     </ConfirmProvider>

@@ -2,6 +2,7 @@
 // version can bind keyboard shortcuts to ids without touching the palette.
 import type { AllgemeinesCategory, RunningEntry_Serialize } from "@/bindings";
 import { DEFAULT_CATEGORY } from "@/components/entry-dialogs";
+import { toggleCompactMode } from "@/lib/compact";
 import type { RecentEntry } from "@/lib/entries";
 import * as timer from "@/lib/timer";
 
@@ -36,6 +37,7 @@ export const GROUP_TIMER = "Timer";
 export const GROUP_RECENTS = "Zuletzt verwendet";
 export const GROUP_RUNNING = "Laufender Eintrag";
 export const GROUP_BUCHEN = "Buchen";
+export const GROUP_VIEW = "Ansicht";
 
 /** Starts the timer like the timer card does, and reports it. */
 export async function startAndReport(
@@ -156,5 +158,12 @@ export const PALETTE_ACTIONS: PaletteAction[] = [
     keywords: () => ["übertragen", "worklog"],
     when: (ctx) => ctx.jiraConfigured && ctx.openBookableCount > 0,
     run: (ctx) => ctx.openBuchenDialog("jira-all"),
+  },
+  {
+    id: "view.compact",
+    group: GROUP_VIEW,
+    label: () => "Kompaktansicht ein/aus",
+    keywords: () => ["kompakt", "klein", "fenster", "widget", "voll"],
+    run: () => toggleCompactMode(),
   },
 ];
