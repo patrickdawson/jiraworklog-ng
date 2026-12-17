@@ -226,7 +226,7 @@ export function DescriptionCombobox({
           // z-40 stays below Modal's z-50, so an open dialog always wins. Inside
           // a dialog it still floats over the fields: the modal is its own
           // stacking context.
-          className="absolute left-0 right-0 top-[calc(100%+6px)] z-40 max-h-[320px] overflow-auto rounded-lg border py-1"
+          className="absolute left-0 right-0 top-[calc(100%+8px)] z-40 max-h-[320px] overflow-auto rounded-[8px] border py-1"
           style={{
             background: "var(--surface)",
             borderColor: "var(--border-strong)",

@@ -520,7 +520,7 @@ export function TimerCard({
    */
   compact?: CompactTimer;
 }) {
-  const size = TIMER_SIZE[compact ? "compact" : "full"];
+  const variant = TIMER_VARIANT[compact ? "compact" : "full"];
   const runningSeconds = useRunningSeconds(running, breaks, autoPauseEnabled);
   const [draft, setDraft] = useState(running?.description ?? "");
   const [allgemeines, setAllgemeines] = useState(running?.isAllgemeines ?? false);
@@ -661,7 +661,7 @@ export function TimerCard({
       type="button"
       onClick={running ? onStop : onStart}
       disabled={pending}
-      className={`flex ${size.playButton} flex-shrink-0 items-center justify-center rounded-full text-white transition-opacity disabled:opacity-60`}
+      className={`flex ${variant.playButton} flex-shrink-0 items-center justify-center rounded-full text-white transition-opacity disabled:opacity-60`}
       style={{
         background: running ? "var(--neg)" : "var(--accent)",
       }}
@@ -689,7 +689,7 @@ export function TimerCard({
 
   const description = (
     <DescriptionCombobox
-      size={size.description}
+      size={variant.description}
       value={draft}
       onChange={setDraft}
       onCommit={flushDescription}
@@ -710,7 +710,7 @@ export function TimerCard({
 
   const clock = (
     <div
-      className={`num text-[28px] font-bold tabular-nums ${size.clock}`}
+      className={`num text-[28px] font-bold tabular-nums ${variant.clock}`}
       style={{ color: running ? "var(--accent)" : "var(--text-3)" }}
     >
       {formatHms(running ? runningSeconds : 0)}
@@ -724,7 +724,7 @@ export function TimerCard({
       // keystrokes should change the time. Moving focus between the
       // two fields (or to "Abbrechen") does not commit yet.
       <span
-        className={`flex items-center gap-2 ${size.startEdit}`}
+        className={`flex items-center gap-2 ${variant.startEdit}`}
         onBlur={(e) => {
           if (!e.currentTarget.contains(e.relatedTarget)) {
             commitStartEdit();
@@ -748,7 +748,7 @@ export function TimerCard({
           onChange={(e) =>
             setStartDraft(`${startDraft.slice(0, 10)}T${e.target.value}`)
           }
-          className={`rounded-md border px-2 ${size.startInput} text-[13px] outline-none`}
+          className={`rounded-md border px-2 ${variant.startInput} text-[13px] outline-none`}
           style={startInputStyle}
         />
         <input
@@ -758,7 +758,7 @@ export function TimerCard({
           onChange={(e) =>
             setStartDraft(`${e.target.value}T${startDraft.slice(11)}`)
           }
-          className={`rounded-md border px-2 ${size.startInput} text-[13px] outline-none`}
+          className={`rounded-md border px-2 ${variant.startInput} text-[13px] outline-none`}
           style={startInputStyle}
         />
         <button
@@ -774,7 +774,7 @@ export function TimerCard({
       <button
         type="button"
         onClick={beginEditStart}
-        className={`rounded-md border px-2 ${size.startButton} text-[13px] font-semibold tabular-nums`}
+        className={`rounded-md border px-2 ${variant.startButton} text-[13px] font-semibold tabular-nums`}
         style={{
           background: "var(--surface-2)",
           borderColor: "var(--border-strong)",
@@ -873,7 +873,7 @@ type CompactTimer = {
 };
 
 /** Where the compact timer differs from the full window's. */
-const TIMER_SIZE = {
+const TIMER_VARIANT = {
   full: {
     playButton: "h-[52px] w-[52px]",
     clock: "min-w-[150px] text-center",
