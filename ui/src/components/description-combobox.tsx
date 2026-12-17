@@ -235,7 +235,7 @@ export function DescriptionCombobox({
         >
           <li
             role="presentation"
-            className="px-3 pb-1 pt-1.5 text-[11px] font-semibold uppercase tracking-wide"
+            className="px-3 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wide"
             style={{ color: "var(--text-3)" }}
           >
             Zuletzt verwendet
