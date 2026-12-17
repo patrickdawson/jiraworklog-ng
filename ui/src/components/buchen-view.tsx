@@ -425,6 +425,12 @@ function useTodayTotalSeconds(
   return todayCommittedSeconds + (runningIsToday ? runningSeconds : 0);
 }
 
+/** Today's share of the daily target, 0..1. */
+function dayProgress(totalSeconds: number, targetSeconds: number): number {
+  if (targetSeconds <= 0) return 0;
+  return Math.max(0, Math.min(1, totalSeconds / targetSeconds));
+}
+
 /**
  * The four KPI cards. "Heute erfasst", its two derivatives and the
  * Überstundensaldo tick; the Tagesziel is static.
@@ -455,7 +461,7 @@ function TodayKpis({
   const targetSeconds = config.dailyTargetMinutes * 60;
   const remaining = targetSeconds - todayTotalSeconds;
   const reached = remaining <= 0;
-  const progress = targetSeconds > 0 ? todayTotalSeconds / targetSeconds : 0;
+  const progress = dayProgress(todayTotalSeconds, targetSeconds);
 
   // The value the saldo will have once the timer stops. The running seconds
   // count in full even if the timer started before today: a stopped entry is
@@ -471,7 +477,7 @@ function TodayKpis({
       <KpiCard
         label="Heute erfasst"
         value={formatHms(todayTotalSeconds)}
-        progress={Math.max(0, Math.min(1, progress))}
+        progress={progress}
       />
       <KpiCard
         label="Tagesziel"
@@ -912,9 +918,10 @@ function CompactTimerHeader({
     running,
     runningSeconds,
   );
-  const targetSeconds = compact.dailyTargetMinutes * 60;
-  const progress =
-    targetSeconds > 0 ? Math.min(1, todayTotalSeconds / targetSeconds) : 0;
+  const progress = dayProgress(
+    todayTotalSeconds,
+    compact.dailyTargetMinutes * 60,
+  );
   return (
     <>
       <div className="flex items-center gap-4">
