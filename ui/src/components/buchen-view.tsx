@@ -513,7 +513,7 @@ export function TimerCard({
   autoPauseEnabled,
   recents,
   onToast,
-  compact,
+  compactLayout,
 }: {
   running: BuchenData["running"];
   breaks: BreakWindow[];
@@ -524,9 +524,9 @@ export function TimerCard({
    * The compact mode's layout (docs/design-guidelines.md): today's total under
    * the clock, `fullViewButton` beside it and the fields in two aligned columns.
    */
-  compact?: CompactTimer;
+  compactLayout?: CompactLayout;
 }) {
-  const variant = TIMER_VARIANT[compact ? "compact" : "full"];
+  const variant = TIMER_VARIANT[compactLayout ? "compact" : "full"];
   const runningSeconds = useRunningSeconds(running, breaks, autoPauseEnabled);
   const [draft, setDraft] = useState(running?.description ?? "");
   const [allgemeines, setAllgemeines] = useState(running?.isAllgemeines ?? false);
@@ -792,11 +792,11 @@ export function TimerCard({
       </button>
     ));
 
-  if (compact) {
+  if (compactLayout) {
     return (
       <div>
         <CompactTimerHeader
-          compact={compact}
+          layout={compactLayout}
           running={running}
           runningSeconds={runningSeconds}
           playButton={playButton}
@@ -872,7 +872,7 @@ export function TimerCard({
   );
 }
 
-type CompactTimer = {
+type CompactLayout = {
   todayCommittedSeconds: number;
   dailyTargetMinutes: number;
   fullViewButton: ReactNode;
@@ -884,7 +884,7 @@ const TIMER_VARIANT = {
     playButton: "h-[52px] w-[52px]",
     clock: "min-w-[150px] text-center",
     description: "lg",
-    startEdit: "",
+    startEdit: "flex-nowrap",
     startInput: "py-1",
     startButton: "py-0.5",
   },
@@ -901,26 +901,26 @@ const TIMER_VARIANT = {
 
 /** The compact timer's header: clock over today's total, and its progress bar. */
 function CompactTimerHeader({
-  compact,
+  layout,
   running,
   runningSeconds,
   playButton,
   clock,
 }: {
-  compact: CompactTimer;
+  layout: CompactLayout;
   running: BuchenData["running"];
   runningSeconds: number;
   playButton: ReactNode;
   clock: ReactNode;
 }) {
   const todayTotalSeconds = useTodayTotalSeconds(
-    compact.todayCommittedSeconds,
+    layout.todayCommittedSeconds,
     running,
     runningSeconds,
   );
   const progress = dayProgress(
     todayTotalSeconds,
-    compact.dailyTargetMinutes * 60,
+    layout.dailyTargetMinutes * 60,
   );
   return (
     <>
@@ -936,10 +936,10 @@ function CompactTimerHeader({
             <b className="font-semibold" style={{ color: "var(--text)" }}>
               {formatHm(Math.floor(todayTotalSeconds / 60))}
             </b>{" "}
-            von {formatHm(compact.dailyTargetMinutes)}
+            von {formatHm(layout.dailyTargetMinutes)}
           </div>
         </div>
-        <div className="self-start">{compact.fullViewButton}</div>
+        <div className="self-start">{layout.fullViewButton}</div>
       </div>
       <div
         className="mt-3 h-1 overflow-hidden rounded-full"

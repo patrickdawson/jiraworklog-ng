@@ -77,7 +77,7 @@ Each rule names the guideline it comes from.
 
 ## How the compact view applies them
 
-`ui/src/components/compact-view.tsx` and the `compact` branch of `TimerCard`
+`ui/src/components/compact-view.tsx` and the `compactLayout` branch of `TimerCard`
 in `ui/src/components/buchen-view.tsx`:
 
 - Header: round button, then the clock with "Heute hh:mm von hh:mm" right

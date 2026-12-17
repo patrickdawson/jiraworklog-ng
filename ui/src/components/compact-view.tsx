@@ -37,7 +37,7 @@ export function CompactView() {
           The root font is 14 px, so Tailwind's 0.25rem step would be 3.5 px. */}
       <main className="flex h-screen flex-col overflow-y-auto p-4 [--spacing:4px]">
         <TimerCard
-          compact={{
+          compactLayout={{
             todayCommittedSeconds,
             dailyTargetMinutes: config.dailyTargetMinutes,
             fullViewButton: <FullViewButton />,
