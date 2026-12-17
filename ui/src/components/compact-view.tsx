@@ -50,7 +50,7 @@ export function CompactView() {
         />
         {recents.length > 0 && (
           <section
-            className="mt-4 flex min-h-24 flex-1 flex-col border-t pt-3"
+            className="mt-4 flex flex-1 flex-col border-t pt-3"
             style={{ borderColor: "var(--border)" }}
           >
             <div
@@ -60,7 +60,7 @@ export function CompactView() {
               Zuletzt verwendet
             </div>
             {/* Widened by the rows' hover inset, so the scroll box does not clip it. */}
-            <ul className="-mx-2 min-h-0 flex-1 overflow-y-auto px-2">
+            <ul className="-mx-2 min-h-24 flex-1 overflow-y-auto px-2">
               {recents.slice(0, RECENT_COUNT).map((entry) => (
                 <RecentRow
                   key={entry.key}
@@ -84,7 +84,7 @@ function FullViewButton() {
       onClick={() => void leaveCompactMode()}
       aria-label="Volle Ansicht"
       title="Volle Ansicht"
-      className="flex h-8 w-8 items-center justify-center rounded-md border hover:bg-[var(--surface-2)] hover:text-[var(--text)]"
+      className="flex h-8 w-8 items-center justify-center rounded-[6px] border hover:bg-[var(--surface-2)] hover:text-[var(--text)]"
       style={{ borderColor: "var(--border)", color: "var(--text-2)" }}
     >
       <svg
@@ -145,7 +145,7 @@ function RecentRow({
         <span className="truncate">{entry.description || "(ohne Beschreibung)"}</span>
         {entry.isAllgemeines && (
           <span
-            className="ml-auto flex-shrink-0 rounded px-1 text-[11px]"
+            className="ml-auto flex-shrink-0 rounded-[4px] px-1 text-[11px]"
             style={{ background: "var(--surface-2)", color: "var(--text-2)" }}
           >
             Allgemein

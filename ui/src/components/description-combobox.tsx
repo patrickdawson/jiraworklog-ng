@@ -3,8 +3,10 @@ import type { RecentEntry } from "@/lib/entries";
 import { formatHms } from "@/lib/format";
 
 const SIZE_CLASSES = {
-  lg: "py-3 pl-3.5 pr-10 text-[15px]",
-  md: "py-2 pl-3 pr-10 text-[13px]",
+  lg: "rounded-lg py-3 pl-3.5 pr-10 text-[15px]",
+  md: "rounded-lg py-2 pl-3 pr-10 text-[13px]",
+  /** The compact view's 40 px text field (docs/design-guidelines.md). */
+  field: "h-10 rounded-[6px] pl-3 pr-10 text-[13px]",
 } as const;
 
 /**
@@ -182,7 +184,7 @@ export function DescriptionCombobox({
           open && highlight >= 0 ? optionId(highlight) : undefined
         }
         autoComplete="off"
-        className={`w-full rounded-lg border outline-none ${SIZE_CLASSES[size]}`}
+        className={`w-full border outline-none ${SIZE_CLASSES[size]}`}
         style={{
           background: "var(--surface-2)",
           borderColor: "var(--border-strong)",

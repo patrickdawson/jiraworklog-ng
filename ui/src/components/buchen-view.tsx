@@ -689,6 +689,7 @@ export function TimerCard({
 
   const description = (
     <DescriptionCombobox
+      size={size.description}
       value={draft}
       onChange={setDraft}
       onCommit={flushDescription}
@@ -723,7 +724,7 @@ export function TimerCard({
       // keystrokes should change the time. Moving focus between the
       // two fields (or to "Abbrechen") does not commit yet.
       <span
-        className="flex items-center gap-2"
+        className={`flex items-center gap-2 ${size.startEdit}`}
         onBlur={(e) => {
           if (!e.currentTarget.contains(e.relatedTarget)) {
             commitStartEdit();
@@ -747,7 +748,7 @@ export function TimerCard({
           onChange={(e) =>
             setStartDraft(`${startDraft.slice(0, 10)}T${e.target.value}`)
           }
-          className="rounded-md border px-2 py-1 text-[13px] outline-none"
+          className={`rounded-md border px-2 ${size.startInput} text-[13px] outline-none`}
           style={startInputStyle}
         />
         <input
@@ -757,7 +758,7 @@ export function TimerCard({
           onChange={(e) =>
             setStartDraft(`${e.target.value}T${startDraft.slice(11)}`)
           }
-          className="rounded-md border px-2 py-1 text-[13px] outline-none"
+          className={`rounded-md border px-2 ${size.startInput} text-[13px] outline-none`}
           style={startInputStyle}
         />
         <button
@@ -773,7 +774,7 @@ export function TimerCard({
       <button
         type="button"
         onClick={beginEditStart}
-        className="rounded-md border px-2 py-0.5 text-[13px] font-semibold tabular-nums"
+        className={`rounded-md border px-2 ${size.startButton} text-[13px] font-semibold tabular-nums`}
         style={{
           background: "var(--surface-2)",
           borderColor: "var(--border-strong)",
@@ -802,10 +803,7 @@ export function TimerCard({
           {running && (
             <>
               <span style={{ color: "var(--text-2)" }}>Gestartet</span>
-              {/* Narrow column: the time and date fields may wrap. */}
-              <div className="flex min-h-8 items-center [&>span]:flex-wrap">
-                {startControl}
-              </div>
+              <div className="flex min-h-8 items-center">{startControl}</div>
             </>
           )}
           <ProjectSelect
@@ -874,11 +872,26 @@ type CompactTimer = {
   fullViewButton: ReactNode;
 };
 
-/** The classes in which the compact timer differs from the full window's. */
+/** Where the compact timer differs from the full window's. */
 const TIMER_SIZE = {
-  full: { playButton: "h-[52px] w-[52px]", clock: "min-w-[150px] text-center" },
-  compact: { playButton: "h-11 w-11", clock: "leading-8" },
-};
+  full: {
+    playButton: "h-[52px] w-[52px]",
+    clock: "min-w-[150px] text-center",
+    description: "lg",
+    startEdit: "",
+    startInput: "py-1",
+    startButton: "py-0.5",
+  },
+  compact: {
+    playButton: "h-11 w-11",
+    clock: "leading-8",
+    description: "field",
+    // The caption column leaves the time and date fields too little room for one line.
+    startEdit: "flex-wrap",
+    startInput: "h-8",
+    startButton: "h-8",
+  },
+} as const;
 
 /** The compact timer's header: clock over today's total, and its progress bar. */
 function CompactTimerHeader({

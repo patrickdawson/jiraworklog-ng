@@ -180,8 +180,9 @@ describe("compact mode", () => {
         mainScrolls: main.scrollHeight > main.clientHeight,
         pageScrolls: document.documentElement.scrollHeight > innerHeight,
         buttonInView: button.getBoundingClientRect().bottom <= innerHeight,
-        listHeight: main.querySelector("section").getBoundingClientRect().height,
+        listHeight: main.querySelector("section ul").getBoundingClientRect().height,
         buttonHeight: button.getBoundingClientRect().height,
+        fieldHeight: main.querySelector('[role="combobox"]').getBoundingClientRect().height,
       };
     `)) as {
       mainScrolls: boolean;
@@ -189,9 +190,11 @@ describe("compact mode", () => {
       buttonInView: boolean;
       listHeight: number;
       buttonHeight: number;
+      fieldHeight: number;
     };
     expect(layout).toMatchObject({ mainScrolls: true, pageScrolls: false, buttonInView: true });
     expect(layout.listHeight).toBeGreaterThanOrEqual(96);
     expect(layout.buttonHeight, "4 px spacing step: h-8 is 32 px").toBe(32);
+    expect(layout.fieldHeight).toBe(40);
   });
 });
