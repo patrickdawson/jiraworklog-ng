@@ -2,9 +2,22 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { RecentEntry } from "@/lib/entries";
 import { formatHms } from "@/lib/format";
 
+const DEFAULT_POPUP = {
+  toggle: "h-[26px] w-[26px]",
+  list: "top-[calc(100%+6px)] rounded-lg",
+  heading: "pt-1.5",
+};
+
 const SIZE_CLASSES = {
-  lg: "py-3 pl-3.5 pr-10 text-[15px]",
-  md: "py-2 pl-3 pr-10 text-[13px]",
+  lg: { input: "rounded-lg py-3 pl-3.5 pr-10 text-[15px]", ...DEFAULT_POPUP },
+  md: { input: "rounded-lg py-2 pl-3 pr-10 text-[13px]", ...DEFAULT_POPUP },
+  /** The compact view's 40 px field, on the 4 px scale (docs/design-guidelines.md). */
+  field: {
+    input: "h-10 rounded-[6px] pl-3 pr-10 text-[13px]",
+    toggle: "h-[24px] w-[24px]",
+    list: "top-[calc(100%+8px)] rounded-[8px]",
+    heading: "pt-2",
+  },
 } as const;
 
 /**
@@ -182,7 +195,7 @@ export function DescriptionCombobox({
           open && highlight >= 0 ? optionId(highlight) : undefined
         }
         autoComplete="off"
-        className={`w-full rounded-lg border outline-none ${SIZE_CLASSES[size]}`}
+        className={`w-full border outline-none ${SIZE_CLASSES[size].input}`}
         style={{
           background: "var(--surface-2)",
           borderColor: "var(--border-strong)",
@@ -201,7 +214,7 @@ export function DescriptionCombobox({
           aria-label="Zuletzt verwendete Einträge anzeigen"
           aria-expanded={open}
           aria-controls={listboxId}
-          className="absolute right-2 top-1/2 flex h-[26px] w-[26px] -translate-y-1/2 items-center justify-center rounded-md"
+          className={`absolute right-2 top-1/2 flex ${SIZE_CLASSES[size].toggle} -translate-y-1/2 items-center justify-center rounded-md`}
           style={{ color: "var(--text-3)" }}
         >
           <svg
@@ -224,7 +237,7 @@ export function DescriptionCombobox({
           // z-40 stays below Modal's z-50, so an open dialog always wins. Inside
           // a dialog it still floats over the fields: the modal is its own
           // stacking context.
-          className="absolute left-0 right-0 top-[calc(100%+6px)] z-40 max-h-[320px] overflow-auto rounded-lg border py-1"
+          className={`absolute left-0 right-0 ${SIZE_CLASSES[size].list} z-40 max-h-[320px] overflow-auto border py-1`}
           style={{
             background: "var(--surface)",
             borderColor: "var(--border-strong)",
@@ -233,7 +246,7 @@ export function DescriptionCombobox({
         >
           <li
             role="presentation"
-            className="px-3 pb-1 pt-1.5 text-[11px] font-semibold uppercase tracking-wide"
+            className={`px-3 pb-1 ${SIZE_CLASSES[size].heading} text-[11px] font-semibold uppercase tracking-wide`}
             style={{ color: "var(--text-3)" }}
           >
             Zuletzt verwendet

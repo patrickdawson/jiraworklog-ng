@@ -51,7 +51,7 @@ import {
   useNow,
   useRunningSeconds,
 } from "@/components/now-context";
-import { clockTime, formatHms, formatSignedHm } from "@/lib/format";
+import { clockTime, formatHm, formatHms, formatSignedHm } from "@/lib/format";
 import type { BreakWindow } from "@/lib/work-time";
 
 export type JiraScope =
@@ -406,6 +406,31 @@ function TodayDate() {
   );
 }
 
+/** Today's tracked seconds: the finished ones plus the timer, if it started today. */
+function useTodayTotalSeconds(
+  todayCommittedSeconds: number,
+  running: BuchenData["running"],
+  runningSeconds: number,
+): number {
+  const now = useNow();
+  const runningIsToday = useMemo(() => {
+    if (!running || !now) return false;
+    const start = new Date(running.startedAt);
+    return (
+      start.getFullYear() === now.getFullYear() &&
+      start.getMonth() === now.getMonth() &&
+      start.getDate() === now.getDate()
+    );
+  }, [running, now]);
+  return todayCommittedSeconds + (runningIsToday ? runningSeconds : 0);
+}
+
+/** Today's share of the daily target, 0..1. */
+function dayProgress(totalSeconds: number, targetSeconds: number): number {
+  if (targetSeconds <= 0) return 0;
+  return Math.max(0, Math.min(1, totalSeconds / targetSeconds));
+}
+
 /**
  * The four KPI cards. "Heute erfasst", its two derivatives and the
  * Überstundensaldo tick; the Tagesziel is static.
@@ -423,33 +448,24 @@ function TodayKpis({
   running: BuchenData["running"];
   config: BuchenData["config"];
 }) {
-  const now = useNow();
   const runningSeconds = useRunningSeconds(
     running,
     config.breaks,
     config.autoPauseEnabled,
   );
-
-  const runningIsToday = useMemo(() => {
-    if (!running || !now) return false;
-    const start = new Date(running.startedAt);
-    return (
-      start.getFullYear() === now.getFullYear() &&
-      start.getMonth() === now.getMonth() &&
-      start.getDate() === now.getDate()
-    );
-  }, [running, now]);
-
-  const todayTotalSeconds =
-    todayCommittedSeconds + (running && runningIsToday ? runningSeconds : 0);
+  const todayTotalSeconds = useTodayTotalSeconds(
+    todayCommittedSeconds,
+    running,
+    runningSeconds,
+  );
   const targetSeconds = config.dailyTargetMinutes * 60;
   const remaining = targetSeconds - todayTotalSeconds;
   const reached = remaining <= 0;
-  const progress = targetSeconds > 0 ? todayTotalSeconds / targetSeconds : 0;
+  const progress = dayProgress(todayTotalSeconds, targetSeconds);
 
   // The value the saldo will have once the timer stops. The running seconds
-  // count in full regardless of `runningIsToday`: a stopped entry is booked to
-  // its start day, and `runningDayTargetMinutes` already refers to that day.
+  // count in full even if the timer started before today: a stopped entry is
+  // booked to its start day, and `runningDayTargetMinutes` refers to that day.
   const liveOvertime = running
     ? Math.round(
         overtimeBalanceMinutes - runningDayTargetMinutes + runningSeconds / 60,
@@ -461,7 +477,7 @@ function TodayKpis({
       <KpiCard
         label="Heute erfasst"
         value={formatHms(todayTotalSeconds)}
-        progress={Math.max(0, Math.min(1, progress))}
+        progress={progress}
       />
       <KpiCard
         label="Tagesziel"
@@ -497,16 +513,20 @@ export function TimerCard({
   autoPauseEnabled,
   recents,
   onToast,
-  compact = false,
+  compactLayout,
 }: {
   running: BuchenData["running"];
   breaks: BreakWindow[];
   autoPauseEnabled: boolean;
   recents: RecentEntry[];
   onToast: (msg: string) => void;
-  /** The narrow layout of the compact mode: the clock beside the button, the text below. */
-  compact?: boolean;
+  /**
+   * The compact mode's layout (docs/design-guidelines.md): today's total under
+   * the clock, `fullViewButton` beside it and the fields in two aligned columns.
+   */
+  compactLayout?: CompactLayout;
 }) {
+  const variant = TIMER_VARIANT[compactLayout ? "compact" : "full"];
   const runningSeconds = useRunningSeconds(running, breaks, autoPauseEnabled);
   const [draft, setDraft] = useState(running?.description ?? "");
   const [allgemeines, setAllgemeines] = useState(running?.isAllgemeines ?? false);
@@ -647,7 +667,7 @@ export function TimerCard({
       type="button"
       onClick={running ? onStop : onStart}
       disabled={pending}
-      className="flex h-[52px] w-[52px] flex-shrink-0 items-center justify-center rounded-full text-white transition-opacity disabled:opacity-60"
+      className={`flex ${variant.playButton} flex-shrink-0 items-center justify-center rounded-full text-white transition-opacity disabled:opacity-60`}
       style={{
         background: running ? "var(--neg)" : "var(--accent)",
       }}
@@ -675,6 +695,7 @@ export function TimerCard({
 
   const description = (
     <DescriptionCombobox
+      size={variant.description}
       value={draft}
       onChange={setDraft}
       onCommit={flushDescription}
@@ -695,103 +716,140 @@ export function TimerCard({
 
   const clock = (
     <div
-      className={
-        compact
-          ? "num flex-1 text-right text-[24px] font-bold tabular-nums"
-          : "num text-[28px] font-bold tabular-nums min-w-[150px] text-center"
-      }
+      className={`num text-[28px] font-bold tabular-nums ${variant.clock}`}
       style={{ color: running ? "var(--accent)" : "var(--text-3)" }}
     >
       {formatHms(running ? runningSeconds : 0)}
     </div>
   );
 
+  const startControl =
+    running &&
+    (editStart ? (
+      // Time first, date second: the label shows a time, so the first
+      // keystrokes should change the time. Moving focus between the
+      // two fields (or to "Abbrechen") does not commit yet.
+      <span
+        className={`flex items-center gap-2 ${variant.startEdit}`}
+        onBlur={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget)) {
+            commitStartEdit();
+          }
+        }}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            commitStartEdit();
+          } else if (e.key === "Escape") {
+            e.preventDefault();
+            setEditStart(false);
+          }
+        }}
+      >
+        <input
+          type="time"
+          aria-label="Startzeit"
+          value={startDraft.slice(11)}
+          autoFocus
+          onChange={(e) =>
+            setStartDraft(`${startDraft.slice(0, 10)}T${e.target.value}`)
+          }
+          className={`rounded-md border px-2 ${variant.startInput} text-[13px] outline-none`}
+          style={startInputStyle}
+        />
+        <input
+          type="date"
+          aria-label="Startdatum"
+          value={startDraft.slice(0, 10)}
+          onChange={(e) =>
+            setStartDraft(`${e.target.value}T${startDraft.slice(11)}`)
+          }
+          className={`rounded-md border px-2 ${variant.startInput} text-[13px] outline-none`}
+          style={startInputStyle}
+        />
+        <button
+          type="button"
+          onClick={() => setEditStart(false)}
+          className="text-[12px]"
+          style={{ color: "var(--text-3)" }}
+        >
+          Abbrechen
+        </button>
+      </span>
+    ) : (
+      <button
+        type="button"
+        onClick={beginEditStart}
+        className={`rounded-md border px-2 ${variant.startButton} text-[13px] font-semibold tabular-nums`}
+        style={{
+          background: "var(--surface-2)",
+          borderColor: "var(--border-strong)",
+          color: "var(--text)",
+        }}
+        title="Startzeit anpassen"
+      >
+        {formatRunningStart(running.startedAt)}
+      </button>
+    ));
+
+  if (compactLayout) {
+    return (
+      <div>
+        <CompactTimerHeader
+          layout={compactLayout}
+          running={running}
+          runningSeconds={runningSeconds}
+          playButton={playButton}
+          clock={clock}
+        />
+        <div className="mt-3 flex">{description}</div>
+        {/* Two keylines: captions in the first column, values in the second.
+            The selects' labels are `contents`, so their parts join the grid. */}
+        <div className="mt-3 grid grid-cols-[84px_minmax(0,1fr)] items-center gap-y-1 text-[13px] [&_select]:h-8 [&_select]:w-full">
+          {running && (
+            <>
+              <span style={{ color: "var(--text-2)" }}>Gestartet</span>
+              <div className="flex min-h-8 items-center">{startControl}</div>
+            </>
+          )}
+          <ProjectSelect
+            value={projectId}
+            onChange={changeProject}
+            description={draft}
+            className="contents"
+          />
+          <span style={{ color: "var(--text-2)" }}>Buchung</span>
+          <label className="flex h-8 items-center gap-2">
+            <input
+              type="checkbox"
+              checked={allgemeines}
+              onChange={(e) => toggleAllgemeines(e.target.checked)}
+            />
+            Allgemein, nicht nach Jira
+          </label>
+          {allgemeines && (
+            <CategorySelect
+              value={category}
+              onChange={changeCategory}
+              className="contents"
+            />
+          )}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <Card>
-      {compact ? (
-        <>
-          <div className="flex items-center gap-3">
-            {playButton}
-            {clock}
-          </div>
-          <div className="mt-3 flex">{description}</div>
-        </>
-      ) : (
-        <div className="flex items-center gap-4">
-          {playButton}
-          {description}
-          {clock}
-        </div>
-      )}
+      <div className="flex items-center gap-4">
+        {playButton}
+        {description}
+        {clock}
+      </div>
       {running && (
         <div className="mt-3 flex items-center gap-2 text-[13px]">
           <span style={{ color: "var(--text-2)" }}>Gestartet</span>
-          {editStart ? (
-            // Time first, date second: the label shows a time, so the first
-            // keystrokes should change the time. Moving focus between the
-            // two fields (or to "Abbrechen") does not commit yet.
-            <span
-              className="flex items-center gap-2"
-              onBlur={(e) => {
-                if (!e.currentTarget.contains(e.relatedTarget)) {
-                  commitStartEdit();
-                }
-              }}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  e.preventDefault();
-                  commitStartEdit();
-                } else if (e.key === "Escape") {
-                  e.preventDefault();
-                  setEditStart(false);
-                }
-              }}
-            >
-              <input
-                type="time"
-                aria-label="Startzeit"
-                value={startDraft.slice(11)}
-                autoFocus
-                onChange={(e) =>
-                  setStartDraft(`${startDraft.slice(0, 10)}T${e.target.value}`)
-                }
-                className="rounded-md border px-2 py-1 text-[13px] outline-none"
-                style={startInputStyle}
-              />
-              <input
-                type="date"
-                aria-label="Startdatum"
-                value={startDraft.slice(0, 10)}
-                onChange={(e) =>
-                  setStartDraft(`${e.target.value}T${startDraft.slice(11)}`)
-                }
-                className="rounded-md border px-2 py-1 text-[13px] outline-none"
-                style={startInputStyle}
-              />
-              <button
-                type="button"
-                onClick={() => setEditStart(false)}
-                className="text-[12px]"
-                style={{ color: "var(--text-3)" }}
-              >
-                Abbrechen
-              </button>
-            </span>
-          ) : (
-            <button
-              type="button"
-              onClick={beginEditStart}
-              className="rounded-md border px-2 py-0.5 text-[13px] font-semibold tabular-nums"
-              style={{
-                background: "var(--surface-2)",
-                borderColor: "var(--border-strong)",
-                color: "var(--text)",
-              }}
-              title="Startzeit anpassen"
-            >
-              {formatRunningStart(running.startedAt)}
-            </button>
-          )}
+          {startControl}
         </div>
       )}
       <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2">
@@ -811,6 +869,91 @@ export function TimerCard({
         <ProjectSelect value={projectId} onChange={changeProject} description={draft} />
       </div>
     </Card>
+  );
+}
+
+type CompactLayout = {
+  todayCommittedSeconds: number;
+  dailyTargetMinutes: number;
+  fullViewButton: ReactNode;
+};
+
+/** Where the compact timer differs from the full window's. */
+const TIMER_VARIANT = {
+  full: {
+    playButton: "h-[52px] w-[52px]",
+    clock: "min-w-[150px] text-center",
+    description: "lg",
+    startEdit: "flex-nowrap",
+    startInput: "py-1",
+    startButton: "py-0.5",
+  },
+  compact: {
+    playButton: "h-11 w-11",
+    clock: "leading-8",
+    description: "field",
+    // The caption column leaves the time and date fields too little room for one line.
+    startEdit: "flex-wrap",
+    startInput: "h-8",
+    startButton: "h-8",
+  },
+} as const;
+
+/** The compact timer's header: clock over today's total, and its progress bar. */
+function CompactTimerHeader({
+  layout,
+  running,
+  runningSeconds,
+  playButton,
+  clock,
+}: {
+  layout: CompactLayout;
+  running: BuchenData["running"];
+  runningSeconds: number;
+  playButton: ReactNode;
+  clock: ReactNode;
+}) {
+  const todayTotalSeconds = useTodayTotalSeconds(
+    layout.todayCommittedSeconds,
+    running,
+    runningSeconds,
+  );
+  const progress = dayProgress(
+    todayTotalSeconds,
+    layout.dailyTargetMinutes * 60,
+  );
+  return (
+    <>
+      <div className="flex items-center gap-4">
+        {playButton}
+        <div className="flex flex-1 flex-col items-end">
+          {clock}
+          <div
+            className="num text-[12px] leading-4 tabular-nums"
+            style={{ color: "var(--text-2)" }}
+          >
+            Heute{" "}
+            <b className="font-semibold" style={{ color: "var(--text)" }}>
+              {formatHm(Math.floor(todayTotalSeconds / 60))}
+            </b>{" "}
+            von {formatHm(layout.dailyTargetMinutes)}
+          </div>
+        </div>
+        <div className="self-start">{layout.fullViewButton}</div>
+      </div>
+      <div
+        className="mt-3 h-1 overflow-hidden rounded-full"
+        style={{ background: "var(--surface-2)" }}
+      >
+        <div
+          className="h-full"
+          style={{
+            width: `${progress * 100}%`,
+            background: progress >= 1 ? "var(--pos)" : "var(--accent)",
+          }}
+        />
+      </div>
+    </>
   );
 }
 

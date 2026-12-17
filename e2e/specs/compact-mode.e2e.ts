@@ -2,7 +2,7 @@
 // turned on and off from the command palette, the shortcut and the button.
 import { browser } from "@wdio/globals";
 import { Key } from "webdriverio";
-import { getEntries, resetDb, seedEntries } from "../support/db.ts";
+import { getEntries, resetDb, seedEntries, seedSettings } from "../support/db.ts";
 import { expect, page } from "../support/page.ts";
 
 /** A finished entry `daysAgo` days back, starting at `hour:00` local time. */
@@ -95,6 +95,15 @@ describe("compact mode", () => {
     await expect.poll(compactOn).toBe(false);
   });
 
+  it("compact — shows today's total next to the daily target", async () => {
+    await seedEntries([{ description: "Heute TXR-9 Text", ...span(0, 8) }]);
+    await page.goto("/");
+    await page.menuClick("compact");
+    await expect(recentsList()).toBeVisible();
+
+    await expect(page.getByText(/^Heute 00:30 von \d\d:\d\d$/)).toBeVisible();
+  });
+
   it("compact — the button returns to the full window", async () => {
     await page.goto("/");
     await page.menuClick("compact");
@@ -136,18 +145,56 @@ describe("compact mode", () => {
     await expect.poll(fullscreen).toBe(true);
   });
 
-  it("compact — a small window scrolls the list and keeps the button in view", async () => {
+  it("compact — counts a timer running today into today's total", async () => {
+    await seedSettings({ autoPauseEnabled: false, breaks: "[]" });
+    await seedEntries([
+      {
+        description: "Läuft",
+        startedAt: new Date(Date.now() - 20 * 60_000).toISOString(),
+        endedAt: null,
+      },
+    ]);
     await page.goto("/");
     await page.menuClick("compact");
     await expect(recentsList()).toBeVisible();
-    await page.setViewportSize({ width: 360, height: 300 });
 
-    const inView = await browser.execute(String.raw`
-      const button = [...document.querySelectorAll("button")]
-        .find((b) => b.textContent === "Volle Ansicht");
-      return button.getBoundingClientRect().bottom <= innerHeight
-        && document.documentElement.scrollHeight <= innerHeight;
-    `);
-    expect(inView).toBe(true);
+    await expect(page.getByText(/^Heute 00:20 von \d\d:\d\d$/)).toBeVisible();
+    await page.fastForward(60_000);
+    await expect(page.getByText(/^Heute 00:21 von \d\d:\d\d$/)).toBeVisible();
+  });
+
+  it("compact — a small window scrolls as a whole; the list keeps 96 px", async () => {
+    // A running timer adds the "Gestartet" row, so the minimum window overflows.
+    await seedEntries([
+      { description: "Läuft", startedAt: new Date().toISOString(), endedAt: null },
+    ]);
+    await page.goto("/");
+    await page.menuClick("compact");
+    await expect(recentsList()).toBeVisible();
+    await page.setViewportSize({ width: 360, height: 260 });
+
+    const layout = (await browser.execute(String.raw`
+      const main = document.querySelector("main");
+      const button = document.querySelector('button[aria-label="Volle Ansicht"]');
+      return {
+        mainScrolls: main.scrollHeight > main.clientHeight,
+        pageScrolls: document.documentElement.scrollHeight > innerHeight,
+        buttonInView: button.getBoundingClientRect().bottom <= innerHeight,
+        listHeight: main.querySelector("section ul").getBoundingClientRect().height,
+        buttonHeight: button.getBoundingClientRect().height,
+        fieldHeight: main.querySelector('[role="combobox"]').getBoundingClientRect().height,
+      };
+    `)) as {
+      mainScrolls: boolean;
+      pageScrolls: boolean;
+      buttonInView: boolean;
+      listHeight: number;
+      buttonHeight: number;
+      fieldHeight: number;
+    };
+    expect(layout).toMatchObject({ mainScrolls: true, pageScrolls: false, buttonInView: true });
+    expect(layout.listHeight).toBeGreaterThanOrEqual(96);
+    expect(layout.buttonHeight, "4 px spacing step: h-8 is 32 px").toBe(32);
+    expect(layout.fieldHeight).toBe(40);
   });
 });
