@@ -203,7 +203,7 @@ export function DescriptionCombobox({
           aria-label="Zuletzt verwendete Einträge anzeigen"
           aria-expanded={open}
           aria-controls={listboxId}
-          className="absolute right-2 top-1/2 flex h-[26px] w-[26px] -translate-y-1/2 items-center justify-center rounded-md"
+          className="absolute right-2 top-1/2 flex h-[24px] w-[24px] -translate-y-1/2 items-center justify-center rounded-md"
           style={{ color: "var(--text-3)" }}
         >
           <svg
