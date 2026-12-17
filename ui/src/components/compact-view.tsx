@@ -39,7 +39,7 @@ export function CompactView() {
           compact={{
             todayCommittedSeconds,
             dailyTargetMinutes: config.dailyTargetMinutes,
-            action: <FullViewButton />,
+            fullViewButton: <FullViewButton />,
           }}
           running={running}
           breaks={config.breaks}

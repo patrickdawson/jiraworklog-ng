@@ -458,8 +458,8 @@ function TodayKpis({
   const progress = targetSeconds > 0 ? todayTotalSeconds / targetSeconds : 0;
 
   // The value the saldo will have once the timer stops. The running seconds
-  // count in full regardless of `runningIsToday`: a stopped entry is booked to
-  // its start day, and `runningDayTargetMinutes` already refers to that day.
+  // count in full even if the timer started before today: a stopped entry is
+  // booked to its start day, and `runningDayTargetMinutes` refers to that day.
   const liveOvertime = running
     ? Math.round(
         overtimeBalanceMinutes - runningDayTargetMinutes + runningSeconds / 60,
@@ -516,20 +516,12 @@ export function TimerCard({
   onToast: (msg: string) => void;
   /**
    * The compact mode's layout (docs/design-guidelines.md): today's total under
-   * the clock, `action` beside it and the fields in two aligned columns.
+   * the clock, `fullViewButton` beside it and the fields in two aligned columns.
    */
-  compact?: {
-    todayCommittedSeconds: number;
-    dailyTargetMinutes: number;
-    action: ReactNode;
-  };
+  compact?: CompactTimer;
 }) {
+  const size = TIMER_SIZE[compact ? "compact" : "full"];
   const runningSeconds = useRunningSeconds(running, breaks, autoPauseEnabled);
-  const todayTotalSeconds = useTodayTotalSeconds(
-    compact?.todayCommittedSeconds ?? 0,
-    running,
-    runningSeconds,
-  );
   const [draft, setDraft] = useState(running?.description ?? "");
   const [allgemeines, setAllgemeines] = useState(running?.isAllgemeines ?? false);
   const [category, setCategory] = useState<AllgemeinesCategory>(
@@ -669,7 +661,7 @@ export function TimerCard({
       type="button"
       onClick={running ? onStop : onStart}
       disabled={pending}
-      className={`flex ${compact ? "h-11 w-11" : "h-[52px] w-[52px]"} flex-shrink-0 items-center justify-center rounded-full text-white transition-opacity disabled:opacity-60`}
+      className={`flex ${size.playButton} flex-shrink-0 items-center justify-center rounded-full text-white transition-opacity disabled:opacity-60`}
       style={{
         background: running ? "var(--neg)" : "var(--accent)",
       }}
@@ -717,11 +709,7 @@ export function TimerCard({
 
   const clock = (
     <div
-      className={
-        compact
-          ? "num text-[28px] leading-8 font-bold tabular-nums"
-          : "num text-[28px] font-bold tabular-nums min-w-[150px] text-center"
-      }
+      className={`num text-[28px] font-bold tabular-nums ${size.clock}`}
       style={{ color: running ? "var(--accent)" : "var(--text-3)" }}
     >
       {formatHms(running ? runningSeconds : 0)}
@@ -735,7 +723,7 @@ export function TimerCard({
       // keystrokes should change the time. Moving focus between the
       // two fields (or to "Abbrechen") does not commit yet.
       <span
-        className="flex flex-wrap items-center gap-2"
+        className="flex items-center gap-2"
         onBlur={(e) => {
           if (!e.currentTarget.contains(e.relatedTarget)) {
             commitStartEdit();
@@ -798,40 +786,15 @@ export function TimerCard({
     ));
 
   if (compact) {
-    const targetSeconds = compact.dailyTargetMinutes * 60;
-    const progress =
-      targetSeconds > 0 ? Math.min(1, todayTotalSeconds / targetSeconds) : 0;
     return (
       <div>
-        <div className="flex items-center gap-4">
-          {playButton}
-          <div className="flex flex-1 flex-col items-end">
-            {clock}
-            <div
-              className="num text-[12px] leading-4 tabular-nums"
-              style={{ color: "var(--text-2)" }}
-            >
-              Heute{" "}
-              <b className="font-semibold" style={{ color: "var(--text)" }}>
-                {formatHm(Math.floor(todayTotalSeconds / 60))}
-              </b>{" "}
-              von {formatHm(compact.dailyTargetMinutes)}
-            </div>
-          </div>
-          <div className="self-start">{compact.action}</div>
-        </div>
-        <div
-          className="mt-3 h-1 overflow-hidden rounded-full"
-          style={{ background: "var(--surface-2)" }}
-        >
-          <div
-            className="h-full"
-            style={{
-              width: `${progress * 100}%`,
-              background: progress >= 1 ? "var(--pos)" : "var(--accent)",
-            }}
-          />
-        </div>
+        <CompactTimerHeader
+          compact={compact}
+          running={running}
+          runningSeconds={runningSeconds}
+          playButton={playButton}
+          clock={clock}
+        />
         <div className="mt-4 flex">{description}</div>
         {/* Two keylines: captions in the first column, values in the second.
             The selects' labels are `contents`, so their parts join the grid. */}
@@ -839,7 +802,10 @@ export function TimerCard({
           {running && (
             <>
               <span style={{ color: "var(--text-2)" }}>Gestartet</span>
-              <div className="flex min-h-8 items-center">{startControl}</div>
+              {/* Narrow column: the time and date fields may wrap. */}
+              <div className="flex min-h-8 items-center [&>span]:flex-wrap">
+                {startControl}
+              </div>
             </>
           )}
           <ProjectSelect
@@ -899,6 +865,75 @@ export function TimerCard({
         <ProjectSelect value={projectId} onChange={changeProject} description={draft} />
       </div>
     </Card>
+  );
+}
+
+type CompactTimer = {
+  todayCommittedSeconds: number;
+  dailyTargetMinutes: number;
+  fullViewButton: ReactNode;
+};
+
+/** The classes in which the compact timer differs from the full window's. */
+const TIMER_SIZE = {
+  full: { playButton: "h-[52px] w-[52px]", clock: "min-w-[150px] text-center" },
+  compact: { playButton: "h-11 w-11", clock: "leading-8" },
+};
+
+/** The compact timer's header: clock over today's total, and its progress bar. */
+function CompactTimerHeader({
+  compact,
+  running,
+  runningSeconds,
+  playButton,
+  clock,
+}: {
+  compact: CompactTimer;
+  running: BuchenData["running"];
+  runningSeconds: number;
+  playButton: ReactNode;
+  clock: ReactNode;
+}) {
+  const todayTotalSeconds = useTodayTotalSeconds(
+    compact.todayCommittedSeconds,
+    running,
+    runningSeconds,
+  );
+  const targetSeconds = compact.dailyTargetMinutes * 60;
+  const progress =
+    targetSeconds > 0 ? Math.min(1, todayTotalSeconds / targetSeconds) : 0;
+  return (
+    <>
+      <div className="flex items-center gap-4">
+        {playButton}
+        <div className="flex flex-1 flex-col items-end">
+          {clock}
+          <div
+            className="num text-[12px] leading-4 tabular-nums"
+            style={{ color: "var(--text-2)" }}
+          >
+            Heute{" "}
+            <b className="font-semibold" style={{ color: "var(--text)" }}>
+              {formatHm(Math.floor(todayTotalSeconds / 60))}
+            </b>{" "}
+            von {formatHm(compact.dailyTargetMinutes)}
+          </div>
+        </div>
+        <div className="self-start">{compact.fullViewButton}</div>
+      </div>
+      <div
+        className="mt-3 h-1 overflow-hidden rounded-full"
+        style={{ background: "var(--surface-2)" }}
+      >
+        <div
+          className="h-full"
+          style={{
+            width: `${progress * 100}%`,
+            background: progress >= 1 ? "var(--pos)" : "var(--accent)",
+          }}
+        />
+      </div>
+    </>
   );
 }
 
