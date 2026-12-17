@@ -802,7 +802,7 @@ export function TimerCard({
           playButton={playButton}
           clock={clock}
         />
-        <div className="mt-4 flex">{description}</div>
+        <div className="mt-3 flex">{description}</div>
         {/* Two keylines: captions in the first column, values in the second.
             The selects' labels are `contents`, so their parts join the grid. */}
         <div className="mt-3 grid grid-cols-[84px_minmax(0,1fr)] items-center gap-y-1 text-[13px] [&_select]:h-8 [&_select]:w-full">
