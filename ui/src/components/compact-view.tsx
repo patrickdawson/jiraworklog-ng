@@ -33,8 +33,9 @@ export function CompactView() {
 
   return (
     <NowProvider active={running !== null}>
-      {/* The window's height; a window too short for the list scrolls as a whole. */}
-      <main className="flex h-screen flex-col overflow-y-auto p-4">
+      {/* The window's height; a window too short for the list scrolls as a whole.
+          The root font is 14 px, so Tailwind's 0.25rem step would be 3.5 px. */}
+      <main className="flex h-screen flex-col overflow-y-auto p-4 [--spacing:4px]">
         <TimerCard
           compact={{
             todayCommittedSeconds,
@@ -130,7 +131,7 @@ function RecentRow({
         onClick={resume}
         disabled={pending}
         title="Mit gleicher Beschreibung neu starten"
-        className="group -mx-2 flex h-[30px] w-[calc(100%+1rem)] items-center gap-2.5 rounded-md px-2 text-left text-[13px] hover:bg-[var(--surface-2)] disabled:opacity-60"
+        className="group -mx-2 flex h-[30px] w-[calc(100%+var(--spacing)*4)] items-center gap-2 rounded-md px-2 text-left text-[13px] hover:bg-[var(--surface-2)] disabled:opacity-60"
       >
         {/* Grey until hovered: five accent icons would outshine the clock. */}
         <svg
@@ -144,7 +145,7 @@ function RecentRow({
         <span className="truncate">{entry.description || "(ohne Beschreibung)"}</span>
         {entry.isAllgemeines && (
           <span
-            className="ml-auto flex-shrink-0 rounded px-1.5 text-[11px]"
+            className="ml-auto flex-shrink-0 rounded px-1 text-[11px]"
             style={{ background: "var(--surface-2)", color: "var(--text-2)" }}
           >
             Allgemein

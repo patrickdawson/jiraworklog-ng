@@ -60,6 +60,7 @@ Each rule names the guideline it comes from.
 
 | What | Value |
 |---|---|
+| Tailwind spacing step | 4 px (`[--spacing:4px]` on the window); the root font is 14 px, so the default 0.25rem step is 3.5 px |
 | Window padding | 16 px (`p-4`) |
 | Gap between groups | 16 px (`mt-4`), or a 1 px `--border` line with 12 px above the next title |
 | Gap inside a group | 12 px between blocks, 4 px between form rows |
@@ -96,7 +97,11 @@ reworked:
 
 - The timer card's second row shows "Gestartet", the checkbox and the project
   one after another, so the left edge is ragged.
-- The gap between the KPI cards (14 px, `gap-3.5`) is off the spacing scale.
+- Tailwind's spacing step is 3.5 px (14 px root font), so every spacing class
+  is off the 4 px scale. Set `--spacing: 4px` for the page.
+- The gap between the KPI cards (`gap-3.5`, 12.25 px) is off the spacing scale.
+- The "Heute erfasst" progress bar is 6 px high with a gradient. Share one bar
+  with the compact view (4 px, `--accent`, `--pos` at 100 %) instead.
 
 When you change a screen: put captions and values on keylines, take spacing
 from the scale, replace nested cards with lines, and check that only live or
