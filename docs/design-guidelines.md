@@ -62,7 +62,7 @@ Each rule names the guideline it comes from.
 |---|---|
 | Tailwind spacing step | 4 px (`[--spacing:4px]` on the window); the root font is 14 px, so the default 0.25rem step is 3.5 px |
 | Window padding | 16 px (`p-4`) |
-| Gap between groups | 16 px (`mt-4`), or a 1 px `--border` line with 12 px above the next title |
+| Gap between groups | 16 px (`mt-4`); a group with a title may add a 1 px `--border` line after that gap, with 12 px (`pt-3`) above the title |
 | Gap inside a group | 12 px between blocks, 4 px between form rows |
 | Caption column | 84 px; values in `minmax(0, 1fr)` |
 | Form row height | 32 px (`h-8`); text field 40 px |
