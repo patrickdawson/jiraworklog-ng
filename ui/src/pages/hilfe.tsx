@@ -548,11 +548,14 @@ export function HilfePage() {
             <li>
               <b>Kompaktansicht</b> — <Kbd>Strg</Kbd>+<Kbd>Umschalt</Kbd>+
               <Kbd>K</Kbd> verkleinert das Fenster auf den Timer und die
-              letzten fünf Einträge. Es bleibt dann über anderen Fenstern. Ein
-              Klick auf einen Eintrag startet ihn neu. Dasselbe Kürzel,{" "}
+              letzten fünf Einträge. Unter der Uhr steht, wie viel du heute
+              erfasst hast und wie hoch dein Tagesziel ist; der Balken darunter
+              zeigt den Fortschritt. Das Fenster bleibt über anderen Fenstern.
+              Ein Klick auf einen Eintrag startet ihn neu. Dasselbe Kürzel,{" "}
               <Ui>Ansicht</Ui> → <Ui>Kompaktansicht</Ui>, die{" "}
               <SectionLink id="befehlspalette">Befehlspalette</SectionLink>{" "}
-              oder <Ui>Volle Ansicht</Ui> holen das große Fenster zurück. Die
+              oder das Symbol <Ui>Volle Ansicht</Ui> oben rechts holen das
+              große Fenster zurück. Die
               App merkt sich Modus, Größe und Position auch über einen
               Neustart. Das kleine Fenster lässt sich nicht maximieren und
               nicht auf Vollbild stellen. War das große Fenster maximiert

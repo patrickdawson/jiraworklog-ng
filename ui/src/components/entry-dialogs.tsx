@@ -21,18 +21,23 @@ import { resolveProject, useProjectSettings } from "@/lib/projects";
 
 export const DEFAULT_CATEGORY: AllgemeinesCategory = "Projektorganisation";
 
+const SELECT_LABEL_CLASS = "flex items-center gap-2 text-[13px]";
+
 /** Small labelled dropdown for picking an Allgemeines report category. */
 export function CategorySelect({
   value,
   onChange,
   disabled,
+  className = SELECT_LABEL_CLASS,
 }: {
   value: AllgemeinesCategory;
   onChange: (category: AllgemeinesCategory) => void;
   disabled?: boolean;
+  /** The label's classes; `contents` lets a grid place caption and dropdown. */
+  className?: string;
 }) {
   return (
-    <label className="flex items-center gap-2 text-[13px]">
+    <label className={className}>
       <span style={{ color: "var(--text-2)" }}>Kategorie</span>
       <select
         value={value}
@@ -65,12 +70,15 @@ export function ProjectSelect({
   onChange,
   description,
   disabled,
+  className = SELECT_LABEL_CLASS,
 }: {
   value: string | null;
   onChange: (projectId: string | null) => void;
   /** The entry's live text, for the automatic assignment. */
   description: string;
   disabled?: boolean;
+  /** The label's classes; `contents` lets a grid place caption and dropdown. */
+  className?: string;
 }) {
   const settings = useProjectSettings();
   if (!settings || settings.axaptaProjects.length < 2) return null;
@@ -78,7 +86,7 @@ export function ProjectSelect({
   const auto = resolveProject(settings, description, null);
   const selected = projects.some((p) => p.id === value) ? value! : "";
   return (
-    <label className="flex items-center gap-2 text-[13px]">
+    <label className={className}>
       <span style={{ color: "var(--text-2)" }}>Projekt</span>
       <select
         value={selected}

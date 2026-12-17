@@ -95,6 +95,15 @@ describe("compact mode", () => {
     await expect.poll(compactOn).toBe(false);
   });
 
+  it("compact — shows today's total next to the daily target", async () => {
+    await seedEntries([{ description: "Heute TXR-9 Text", ...span(0, 8) }]);
+    await page.goto("/");
+    await page.menuClick("compact");
+    await expect(recentsList()).toBeVisible();
+
+    await expect(page.getByText(/^Heute 00:30 von \d\d:\d\d$/)).toBeVisible();
+  });
+
   it("compact — the button returns to the full window", async () => {
     await page.goto("/");
     await page.menuClick("compact");
@@ -143,8 +152,7 @@ describe("compact mode", () => {
     await page.setViewportSize({ width: 360, height: 300 });
 
     const inView = await browser.execute(String.raw`
-      const button = [...document.querySelectorAll("button")]
-        .find((b) => b.textContent === "Volle Ansicht");
+      const button = document.querySelector('button[aria-label="Volle Ansicht"]');
       return button.getBoundingClientRect().bottom <= innerHeight
         && document.documentElement.scrollHeight <= innerHeight;
     `);
