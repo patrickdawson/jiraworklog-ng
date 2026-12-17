@@ -7,7 +7,7 @@ Die Versionen folgen [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
-## [0.13.1-beta.1] - 2026-12-17
+## [0.13.1] - 2026-12-17
 
 ### Geändert
 - Kompaktansicht: Neues, ruhigeres Layout. Alle Felder stehen an einer gemeinsamen Kante, Beschriftungen in einer eigenen Spalte. Unter der Uhr steht die heute erfasste Zeit mit dem Tagesziel, darunter ein Fortschrittsbalken. „Volle Ansicht“ ist jetzt ein Symbol oben rechts neben der Uhr.
